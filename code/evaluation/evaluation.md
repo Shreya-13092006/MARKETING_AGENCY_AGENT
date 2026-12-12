@@ -1,6 +1,6 @@
 # Evaluation
 
-Generated 2026-12-12T21:53:14+00:00 for `output.csv` (run `final-rules`).
+Generated 2026-12-12T23:28:17+00:00 for `output.csv` (run `final-rules`).
 
 ## How cases are judged
 
@@ -498,7 +498,7 @@ Most common review reasons:
 | case_585 | REVIEW | ad_118/scope_1035 $75, ad_118/scope_1036 $35 | 40 | free-text rules to verify semantically: account_note ; available_room_per_market ; account_note="Use the available room in each approved market where the delivery-level results support it." |
 | case_586 | REVIEW | ad_75/scope_638 $139 | 16 | ad_75/scope_638: ad-limit_728 reason carries contract terms - verify: Signed indivisible booking for the next flight: $139 total, one market and ad. This is the; free-text rules to verify semantically: no_partial_blocks ; at_most_one_block ; round_down ; settled_historical_rate |
 | case_587 | REVIEW | ad_58/scope_1351 $135 | 0 | free-text rules to verify semantically: reference_extract |
-| case_588 | REVIEW | ad_219/scope_1353 $125 | 0 | ad_219/scope_1353: ad-limit_933 reason carries contract terms - verify: Signed trafficking handoff for both trial variants in this placement. The black SKU placem; free-text rules to verify semantically: cite_timestamp_go_live ; followup_ab_fixed_elements |
+| case_588 | REVIEW | none | 125 | free-text rules to verify semantically: cite_timestamp_go_live ; followup_ab_fixed_elements |
 | case_589 | PASS | ad_50/scope_1037 $125 | 0 | — |
 | case_590 | REVIEW | ad_131/scope_640 $120 | 0 | free-text rules to verify semantically: text_dollars=120 |
 | case_591 | REVIEW | ad_124/scope_1039 $77, ad_124/scope_1040 $35 | 43 | free-text rules to verify semantically: account_note ; available_room_per_market ; account_note="Use the available room in each approved market where the delivery-level results support it." |
