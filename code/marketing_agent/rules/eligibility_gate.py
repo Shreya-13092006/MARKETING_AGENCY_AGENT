@@ -66,7 +66,7 @@ def build_candidates(store, req: dict, params: CaseParams, pairs: list[PairMetri
         vpu = value_per_unit(req, params, p.ad_id)
         prim, pst = primary_value(p, req, vpu)
         limit = store.current_limit(p.scope_id, p.ad_id, req["as_of"], policy)
-        lclass = AL.classify(limit.reason, limit.max_spend_usd) if limit is not None and limit.limit_id else None
+        lclass = AL.classify_content(limit.reason, limit.max_spend_usd) if limit is not None and limit.limit_id else None
         rate, sst = p.sec_rate, p.sec_status
         c = Candidate(p, prim, pst, vpu, rate, sst, None, limit, lclass)
         # worst-case override from text (case_642/643)

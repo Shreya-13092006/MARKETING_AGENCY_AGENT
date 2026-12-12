@@ -2,11 +2,12 @@
 
 Run from the repository root: python code/tests/check_steps_1_4.py   (offline, read-only, no API calls)
 Gate reason-code unit tests (Step 4, last item) live in test_gate_reasons.py (pytest).
+--list-creative prints every selected creative row for the Step 3 eyeball check.
 """
 import csv
 import json
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import yaml
@@ -89,27 +90,42 @@ def main() -> int:
           f"values {val_ok}/{n}, statuses {stat_ok}/{n}" + (f"; first misses {bad[:3]}" if bad else ""))
 
     # ------------------------------------------------------------------ Step 3
-    print("Step 3. Limits resolver + reason classifier")
-    counts = Counter(AL.classify(r["reason"], r["max_spend_usd"]) for r in st.limits_rows)
-    plan = {"plain cap": 276, "superseded/provisional": 180, "next window": 152, "creative/slot rule": 103,
-            "indivisible block": 20, "contribution terms": 20, "unapproved next cycle": 10, "test-slot quote": 10, "$0 limit": 21}
-    check(3, "classifier counts 276/180/152/103/20/20/10/10/21 on 792 rows, 0 unclassified",
-          False, f"{len(st.limits_rows)} rows; this classifier has a different 8-class taxonomy: {dict(counts.most_common())}; "
-                 f"plan expects {plan}")
-    sel, bad_sel = 0, []
-    for cid, cx in ctx.items():
-        for c in cx.cands:
-            L = c.limit
-            if L is None or not L.limit_id:
-                continue
-            sel += 1
-            if L.reported_on > cx.req["as_of"] or L.effective_on > cx.req["as_of"] or c.limit_class == "superseded_or_unapproved":
-                bad_sel.append(f"{cid} {L.limit_id}")
-    check(3, "0 superseded/future/unapproved rows selected", not bad_sel,
-          f"{sel} selections, {len(bad_sel)} bad" + (f": {bad_sel[:5]}" if bad_sel else ""))
-    c = cand("case_01", "ad_12", "scope_109") or next(x for x in ctx["case_01"].cands if x.limit and x.limit.limit_id == "ad-limit_01")
+    print("Step 3. Limits resolver + reason classifier (revised Dec 13: timing from dates, content on selected rows)")
+    groups = defaultdict(list)
+    for r in st.limits_rows:
+        groups[(r["scope_id"], r["ad_id"])].append(r)
+    timing, row_case = {}, {}
+    for (sc, ad), rows in groups.items():
+        cid = st.scopes[sc]["case_id"]
+        timing.update(AL.limit_timing(rows, st.requests[cid]["as_of"], cfg["rules"]["ad_limit_policy"]))
+        row_case.update({r["limit_id"]: cid for r in rows})
+    tc = Counter(timing.values())
+    by_id = {r["limit_id"]: r for r in st.limits_rows}
+    selected = [by_id[i] for i, t in timing.items() if t == "selected"]
+    late = [r["limit_id"] for r in selected if max(r["reported_on"], r["effective_on"]) > st.requests[row_case[r["limit_id"]]]["as_of"]]
+    used = {c.limit.limit_id for cx in ctx.values() for c in cx.cands if c.limit is not None and c.limit.limit_id}
+    check(3, "424 rows selected across the 537 cases; none reported or effective after as_of",
+          len(selected) == 424 and not late and used <= set(r["limit_id"] for r in selected),
+          f"{len(selected)} selected, {len(late)} late, {len(used)} used by case lines")
+    check(3, "not selected: 184 older but visible, 184 not yet visible (116 reported later, 68 effective later)",
+          (tc["older_visible"], tc["reported_later"] + tc["effective_later"], tc["reported_later"], tc["effective_later"]) == (184, 184, 116, 68),
+          f"{tc['older_visible']} older, {tc['reported_later']} reported later, {tc['effective_later']} effective later")
+    content = {r["limit_id"]: AL.classify_content(r["reason"], r["max_spend_usd"]) for r in selected}
+    cc = Counter(content.values())
+    cre = [i for i, v in content.items() if v == "creative_requirement"]
+    cre_cases = {row_case[i] for i in cre}
+    exact = (cc["blocked_zero"], cc["indivisible_block"], cc["contribution_terms"], cc["test_quote"]) == (21, 20, 20, 6)
+    check(3, "content on selected rows: $0 21, block 20, contribution 20, test quote 6, creative about 86 (43 cases), rest plain",
+          exact and abs(len(cre) - 86) <= 4 and abs(len(cre_cases) - 43) <= 2 and sum(cc.values()) == 424,
+          ", ".join(f"{k} {cc[k]}" for k in AL.CONTENT) + f"; creative in {len(cre_cases)} cases")
     L = next(x.limit for x in ctx["case_01"].cands if x.limit and x.limit.limit_id == "ad-limit_01")
     check(3, "case_01 ad-limit_01 = $55", L.max_spend_usd == 55, f"${L.max_spend_usd} on {L.ad_id}/{L.scope_id}")
+    if "--list-creative" in sys.argv:
+        print("\n  Creative rows (selected, eyeball each: it must say what the served creative has to show or fit):")
+        for i in sorted(cre, key=lambda i: (int(row_case[i].split("_")[1]), int(i.split("_")[1]))):
+            r = by_id[i]
+            print(f"  {row_case[i]:9} {i:13} {r['ad_id']:7} ${r['max_spend_usd']:<6g} {r['reason']}")
+        print()
 
     # ------------------------------------------------------------------ Step 4
     print("Step 4. Gate (R1, R2, eligibility)")

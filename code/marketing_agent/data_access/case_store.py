@@ -231,26 +231,25 @@ class Store:
         return used, ignored
 
     def current_limit(self, scope_id: str, ad_id: str, as_of: str, policy: str = "reported_and_effective") -> Limit | None:
+        """The selected row per ad_limits.limit_timing (dates only); other rows are kept with their timing status."""
+        from ..rules.ad_limits import limit_timing   # local import: rules sits above data_access
         rows = [r for r in self.limits_rows if r["scope_id"] == scope_id and r["ad_id"] == ad_id]
-        ok, ignored = [], []
-        for r in rows:
-            if r["reported_on"] > as_of:
-                ignored.append((r["limit_id"], f"reported {r['reported_on']} after as_of"))
-            elif policy == "reported_and_effective" and r["effective_on"] > as_of:
-                ignored.append((r["limit_id"], f"effective {r['effective_on']} after as_of"))
-            else:
-                ok.append(r)
-        if not ok:
-            if not ignored:
-                return None
-            lim = Limit("", scope_id, ad_id, None, None, "", "", "", ignored)
-            return lim
-        ok.sort(key=lambda r: (r["reported_on"], r["effective_on"], idnum(r["limit_id"])))
-        for r in ok[:-1]:
-            ignored.append((r["limit_id"], f"superseded by {ok[-1]['limit_id']}"))
-        r = ok[-1]
-        return Limit(r["limit_id"], scope_id, ad_id, r["max_spend_usd"], r["remaining_capacity"], r["effective_on"],
-                     r["reported_on"], r["reason"], ignored)
+        if not rows:
+            return None
+        timing = limit_timing(rows, as_of, policy)
+        why = {"older_visible": "superseded by the selected row", "reported_later": "reported after as_of",
+               "effective_later": "effective after as_of"}
+        ignored = []
+        for r in sorted(rows, key=lambda r: idnum(r["limit_id"])):
+            t = timing[r["limit_id"]]
+            if t != "selected":
+                date = r["reported_on"] if t == "reported_later" else r["effective_on"]
+                ignored.append((r["limit_id"], f"{why[t]} ({date})"))
+        sel = next((r for r in rows if timing[r["limit_id"]] == "selected"), None)
+        if sel is None:
+            return Limit("", scope_id, ad_id, None, None, "", "", "", ignored)
+        return Limit(sel["limit_id"], scope_id, ad_id, sel["max_spend_usd"], sel["remaining_capacity"], sel["effective_on"],
+                     sel["reported_on"], sel["reason"], ignored)
 
     def ab_for_deliveries(self, delivery_ids, as_of: str):
         comps = {}
