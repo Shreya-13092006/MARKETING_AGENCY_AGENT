@@ -1,0 +1,6 @@
+# Local and generated files kept out of version control (see AGENTS.md)
+budget_ledger.json
+.env
+runs/
+creative_cache/
+__pycache__/

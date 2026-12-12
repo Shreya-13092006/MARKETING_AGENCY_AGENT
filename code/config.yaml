@@ -1,0 +1,50 @@
+# Runtime configuration (ARCHITECTURE_PLAN §6.4, §6.5, §6.10). Paths come from environment variables
+# (see .env.example); when unset they default to locations relative to the repository, never machine paths.
+
+# Models per role (§6.4). gpt-6-luna does all the work; gpt-6.1-terra is used only by the cascade
+# (one re-run of a case where luna showed doubt). sol and astra are not priced here, so they cannot run.
+models:
+  agent: gpt-6-luna             # main loop, development and final run
+  cascade: gpt-6.1-terra        # only through agent/cascade.py (Step 17b), never as the default
+  parse_constraints: gpt-6-luna # run twice per case (Step 17b uses the disagreement)
+  judge: gpt-6-luna             # A/B validity, creative rules, rationale judge
+  creative: gpt-6-luna          # offline image / frame description
+reasoning_effort: low
+max_output_tokens: 6000
+
+loop:
+  max_steps: 30
+  max_revisions: 3
+  concurrency: 4
+
+# Evidence pack and worked examples (§6.10 parts 1-2, Step 11b; not built yet)
+evidence_pack: true
+worked_examples_dir: marketing_agent/prompts/examples
+
+# Cascade to terra on measured doubt (§6.10 part 3, Step 17b; not built yet, so it stays off)
+cascade:
+  enabled: false
+  reasons: [PARSE_DISAGREES_REGEX, PARSE_UNSTABLE, REVISED_TWICE, FELL_BACK]
+
+# Budget guards (§6.5). check() runs before every call: ledger total + this run + the worst case
+# for the next call (estimated input x input rate + max_output_tokens x output rate) against each cap.
+budget:
+  total_cap_usd: 15             # lifetime, across all runs, read from the ledger
+  run_cap_usd: 1.50             # dev runs; raise to about 10 for the final run so the cascade fits
+  case_cap_usd: 0.05            # per case on luna
+  cascade_case_cap_usd: 0.15    # per case for a terra cascade re-run
+  max_cascade_cases: 80
+  ledger_path: budget_ledger.json   # relative to code/; git-ignored; never delete
+
+# USD per 1M tokens (OpenAI list prices, checked 12 Dec 2026; Batch is half). An unknown model raises.
+prices:
+  gpt-6-luna:    {input: 0.10, cached_input: 0.01, cache_write: 0.125, output: 0.50}
+  gpt-6.1-terra: {input: 1.00, cached_input: 0.05, cache_write: 1.25,  output: 5.00}
+
+rules:
+  ad_limit_policy: reported_and_effective   # alternative: reported_only
+  r5_flag_multiple: 2.0                     # flag allocations above 2x the pair's past spend
+  creative_unknown_blocks_funding: true     # a slot rule that cannot be verified holds money
+
+output:
+  line_ending: "\n"

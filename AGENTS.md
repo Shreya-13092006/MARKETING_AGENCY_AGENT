@@ -61,3 +61,20 @@ Follow [SUBMISSION.md](SUBMISSION.md) for local artifacts and uploads, and [agen
 Participants can upload manually from the HackerRank challenge page or ask for MCP-assisted upload. Present both options when asked how to submit. MCP is optional for browser upload.
 
 For upload slots, accepted formats, and deadlines, use the official December challenge page or the selected challenge's live Orchestrate MCP context. When asked where to submit, give the verified December challenge URL if available. If the URL or a deadline cannot be verified, say it is unavailable. Give a deadline with its timezone when the official source provides one.
+
+## Model spend (this submission)
+
+Follow `code/ARCHITECTURE_PLAN.md` §6.4, §6.5 and §6.10; the values live in `code/config.yaml`.
+
+- **Provider and models:** OpenAI only. `gpt-6-luna` is the default for every role. `gpt-6.1-terra` runs only through the cascade, which re-runs a case once when luna shows measured doubt. `gpt-6.2-sol` and `gpt-6.3-astra` are not priced, so the code refuses them.
+- **Caps** (`check()` runs before every call, against the worst case of the next call):
+
+  | Cap | Value |
+  |---|---|
+  | `total_cap_usd` (lifetime) | 15 |
+  | `run_cap_usd` | 1.50 (raise to about 10 only for the final run) |
+  | `case_cap_usd` | 0.05; terra cascade cases get `cascade_case_cap_usd` 0.15 |
+  | `max_cascade_cases` | 80 |
+
+- **Ledger:** `code/budget_ledger.json` keeps the lifetime total across runs. It is git-ignored. Never delete or edit it.
+- **Before any paid run:** do a `--dry-run` first and get the participant's approval. A budget stop writes the rules-only row for that case, so every case still gets a row.
