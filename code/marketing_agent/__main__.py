@@ -131,36 +131,96 @@ def _write_rules_trace(path: Path, ctx, row):
 
 
 def cmd_extract(a):
-    """Extract creative facts for every media file referenced by a content-rule line, then judge the rules."""
+    """Describe the media of every held (ad, rule) line, then judge the rules. --dry-run plans and prices it, no calls."""
     s = load_settings()
     store = Store(s.dataset_dir)
+    m = s.cfg["models"]["creative"]
+    facts = CreativeFacts(s.media_dir, s.creative_cache_dir, s.prompts_dir)
+    judge = CreativeJudge(s.creative_cache_dir, s.prompts_dir)
+    ids = _case_ids(store, a.split, a.cases, a.limit)
+    from .creative.work_plan import build_plan, estimate
+    ads = set(a.ads) if a.ads else None
+    wp = build_plan(store, s.cfg, ids, s.media_dir, ads)
+    cached = {rel for rel in wp.media if facts.get(rel) is not None}
+    est = estimate(wp, s.prompts_dir, s.cfg["prices"][m], cached)
+    if a.dry_run:
+        _print_work_plan(wp, est, m, s, cached)
+        return 0
     run_dir = s.runs_dir / ("creative-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
     meter = _meter(s, run_dir)
     meter.case_cap = meter.run_cap           # offline extraction is not a case; the run and lifetime caps still apply
     from .agent.model_client import ModelClient
-    client = ModelClient(meter, "low", 4000)
-    facts = CreativeFacts(s.media_dir, s.creative_cache_dir, s.prompts_dir)
-    judge = CreativeJudge(s.creative_cache_dir, s.prompts_dir)
-    m = s.cfg["models"]["creative"]
-    ids = _case_ids(store, a.split, a.cases, a.limit)
-    todo = []
-    for cid in ids:
-        ctx = CaseContext.build(store, cid, s.cfg)
-        if any(c.creative_rule and c.m.eligible and c.m.outcome_status == "confirmed" for c in ctx.cands):
-            todo.append(cid)
-    if a.dry_run:
-        n_media = len({p for cid in todo for c in CaseContext.build(store, cid, s.cfg).cands if c.creative_rule
-                       for p in store.media_paths(c.m.ad_id)})
-        print(json.dumps({"cases_with_rules": len(todo), "media_files": n_media})); return 0
+    from . import settings as _settings
+    print(f"OPENAI_API_KEY source: {_settings.KEY_SOURCE}", file=sys.stderr)
+    client = ModelClient(meter, "low", 4000, max_retries=1)
     verdicts = {}
-    for i, cid in enumerate(todo, 1):
+    for i, cid in enumerate(wp.held_cases, 1):
         ctx = CaseContext.build(store, cid, s.cfg)
-        res = apply_creative_verdicts(ctx, facts, judge, client, m, m)
-        verdicts[cid] = {f"{k[0]}|{k[1]}": v["verdict"] for k, v in res.items()}
-        print(f"[{i}/{len(todo)}] {cid} {verdicts[cid]} ${meter.run_usd:.3f}", file=sys.stderr)
-    (run_dir / "verdicts.json").write_text(json.dumps({"cost": meter.summary(), "verdicts": verdicts}, indent=1), encoding="utf-8")
-    print(f"judged {len(todo)} cases; cost ${meter.run_usd:.4f}; {run_dir / 'verdicts.json'}")
+        try:
+            res = apply_creative_verdicts(ctx, facts, judge, client, m, m, ads=ads)
+        except Exception as e:  # noqa: BLE001  stop on the first API error instead of retrying case after case
+            print(f"[{i}/{len(wp.held_cases)}] {cid} stopped: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr)
+            break
+        verdicts[cid] = {f"{k[0]}|{k[1]}": v for k, v in res.items()}
+        print(f"[{i}/{len(wp.held_cases)}] {cid} {({k: v['verdict'] for k, v in verdicts[cid].items()})} ${meter.run_usd:.4f}",
+              file=sys.stderr)
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "verdicts.json").write_text(json.dumps({"cost": meter.summary(), "verdicts": verdicts}, indent=1, ensure_ascii=False),
+                                           encoding="utf-8", newline="\n")
+    print(f"judged {len(verdicts)} cases; run cost ${meter.run_usd:.6f}; ledger lifetime ${meter.lifetime_usd:.6f}; "
+          f"{run_dir / 'verdicts.json'}")
     return 0
+
+
+def _print_work_plan(wp, est, model, s, cached):
+    ads = sorted({p["ad_id"] for p in wp.pairs}, key=lambda x: int(x.split("_")[1]))
+    text_only = [a for a in ads if not wp_media_for(wp, a)]
+    print(f"Held cases: {len(wp.held_cases)}   held (case, ad, scope, rule) rows: {len(wp.pairs)}")
+    print(f"Distinct (ad, rule text) pairs: {len({(p['ad_id'], p['rule']) for p in wp.pairs})}   distinct ads: {len(ads)} "
+          f"({len(text_only)} text-only: {', '.join(text_only) or 'none'})")
+    src = {}
+    for p in wp.pairs:
+        k = "question" if p["source"] == "question" else "ad_limits"
+        src.setdefault(k, set()).add(p["case_id"])
+    print("Cases by rule source: " + ", ".join(f"{k} {len(v)}" for k, v in sorted(src.items())))
+    print(f"Media files to describe: {len(wp.media)} ({sum(1 for v in wp.media.values() if v['kind'] == 'video')} video, "
+          f"{sum(1 for v in wp.media.values() if v['kind'] == 'image')} image; {len(cached)} already cached)")
+    print("\n(ad, rule) pairs:")
+    seen = {}
+    for p in wp.pairs:
+        seen.setdefault((p["ad_id"], p["source"].split(":")[0], p["rule"]), []).append(p)
+    for (ad, src, rule), ps in sorted(seen.items(), key=lambda kv: (int(kv[0][0].split("_")[1]), kv[0][1])):
+        cases = sorted({p["case_id"] for p in ps}, key=lambda c: int(c.split("_")[1]))
+        ids = sorted({p["source"].split(":")[1] for p in ps if ":" in p["source"]})
+        media = ps[0]["media"]
+        kind = "text-only" if not media else ", ".join(Path(x).name for x in media)[:60]
+        flag = f" [CTA pre-check: {ps[0]['cta_precheck']}]" if ps[0]["cta_precheck"] else ""
+        if ps[0].get("media_precheck"):
+            flag += f" [media pre-check: {ps[0]['media_precheck']}]"
+        print(f"  {ad:7} {src:9} {' '.join(cases):24} {' '.join(ids):27} {kind}{flag}")
+        print(f"          rule: {_short(rule)}")
+    print(f"\nDry-run cost on {model} (no call made):")
+    print(f"  calls: {est['facts_calls']} media descriptions + {est['judge_calls']} rule judgments")
+    print(f"  input tokens (estimate): {est['input_tokens']:,}")
+    print(f"  typical: {est['typical_output_tokens']:,} output tokens -> ${est['typical_usd']:.4f}")
+    print(f"  worst case (every call uses max_output_tokens=4000, what the cost meter reserves): "
+          f"{est['worst_output_tokens']:,} output tokens -> ${est['worst_usd']:.4f}")
+    b = s.cfg["budget"]
+    print(f"  caps: run ${b['run_cap_usd']}, lifetime ${b['total_cap_usd']}; worst case fits run cap: {est['worst_usd'] <= b['run_cap_usd']}")
+
+
+def wp_media_for(wp, ad_id):
+    return [rel for rel, m in wp.media.items() if ad_id in m["ads"]]
+
+
+def _short(rule: str) -> str:
+    import re as _re
+    for boiler in ("Signed trafficking handoff for both trial variants in this placement. ", "Cross-check this unit against the same placement sign-off. ",
+                   " The approved package uses the delivered ad and its associated asset, caption, and CTA.",
+                   " Apply the limit to the footage that actually played in this placement.",
+                   " Check the media as served. A preview master is available for production reference."):
+        rule = rule.replace(boiler, "")
+    return _re.sub(r"\s+", " ", rule)[:200]
 
 
 def cmd_evaluate(a):
@@ -184,6 +244,7 @@ def main(argv=None):
     r.add_argument("--judge-creatives", action=argparse.BooleanOptionalAction, default=True,
                    help="let the model extract/judge creatives missing from the cache")
     e = sub.add_parser("extract-creatives", help="offline creative facts + rule verdicts (cached)")
+    e.add_argument("--ads", nargs="*", help="only these ad ids (e.g. ad_13 ad_34)")
     e.add_argument("--split", default="all", choices=["scored", "sample", "all"])
     e.add_argument("--cases", nargs="*"); e.add_argument("--limit", type=int); e.add_argument("--dry-run", action="store_true")
     v = sub.add_parser("evaluate", help="score an output.csv and write evaluation/evaluation.md")

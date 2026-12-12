@@ -1,6 +1,8 @@
 """Attach creative verdicts to a CaseContext (cache-first; model only when a client is given)."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from ..agent.case_context import CaseContext
 from .creative_facts import CreativeFacts
 from .judge import CreativeJudge
@@ -22,28 +24,73 @@ def boundaries(ctx: CaseContext, ad_id: str) -> list[int]:
     return sorted(b)
 
 
+OPENING_FRAMES_MS = [0, 500, 1000]
+
+
+def required_frames(ctx: CaseContext, ad_id: str) -> list[int]:
+    """Frames that must be described for this ad in this case: 0, 500 and 1000 ms when any of its rules is
+    about the first (opening) second."""
+    from .media_check import is_first_second_rule
+    rules = [c.creative_rule for c in ctx.cands if c.m.ad_id == ad_id and c.creative_rule]
+    return OPENING_FRAMES_MS if any(is_first_second_rule(r) for r in rules) else []
+
+
 def facts_for_ad(ctx: CaseContext, facts: CreativeFacts, ad_id: str, client=None, model: str | None = None) -> list[dict]:
     out = []
+    req = required_frames(ctx, ad_id)
     for rel in ctx.store.media_paths(ad_id):
         f = facts.get(rel)
-        if f is None and client is not None:
-            f = facts.extract(rel, client, model, boundaries(ctx, ad_id))
+        if not facts.covers(f, req):
+            f = facts.extract(rel, client, model, boundaries(ctx, ad_id), force=f is not None, required_ts=req) if client is not None else None
         out.append(f)
     return out
 
 
+def is_label_rule(ctx: CaseContext, c) -> bool:
+    """The rule on this line comes only from the question's 'Placement approval requires ... to use <label>'."""
+    return bool(ctx.params.placement_requirement) and c.limit_class != "creative_requirement"
+
+
 def apply_creative_verdicts(ctx: CaseContext, facts: CreativeFacts, judge: CreativeJudge, client=None,
-                            facts_model: str = "gpt-6-luna", judge_model: str = "gpt-6-luna") -> dict:
-    """Judge every candidate that carries a content rule. Returns {(ad, scope): verdict dict}."""
+                            facts_model: str = "gpt-6-luna", judge_model: str = "gpt-6-luna", ads: set | None = None,
+                            label_judge=None) -> dict:
+    """Judge every candidate that carries a content rule. Returns {(ad, scope): verdict dict}.
+
+    Label rules (question text) are judged once per case for all candidate ads together, so at most one passes.
+    `ads` limits the work to those ads (a label group is judged if any of its ads is in the filter)."""
     results = {}
+    todo = []
     for c in list(ctx.cands):
-        if not c.creative_rule or (c.m.ad_id, c.m.scope_id) in ctx.creative_verdicts and ctx.creative_notes.get(c.key, {}).get("method") == "agent":
+        if not c.creative_rule or ctx.creative_notes.get(c.key, {}).get("method") == "agent":
             continue
         if not c.m.eligible or c.m.outcome_status != "confirmed":
             continue   # verdict cannot change a decision; skip the cost
+        todo.append(c)
+    label = [c for c in todo if is_label_rule(ctx, c)]
+    single = [c for c in todo if not is_label_rule(ctx, c)]
+    if label and (ads is None or any(c.m.ad_id in ads for c in label)):
+        if label_judge is None:
+            from .judge import LabelJudge
+            label_judge = LabelJudge(judge.cache.parent, Path(judge.prompt_dir))
+        by_ad = {}
+        for c in label:
+            by_ad.setdefault(c.m.ad_id, []).append(c)
+        group = [{"ad": ctx.store.ad(a), "facts": facts_for_ad(ctx, facts, a, client, facts_model),
+                  "played_ms": max([played_window(ctx, *c.key) or 0 for c in cs]) or None} for a, cs in by_ad.items()]
+        if len(group) == 1:   # one candidate: an ordinary single-ad judgment of the label
+            single += label
+        else:
+            vs = label_judge.judge(ctx.params.placement_requirement, group, client, judge_model, ctx.req["case_id"])
+            for c in label:
+                v = vs[c.m.ad_id]
+                ctx.creative_verdicts[c.key] = v["verdict"]; ctx.creative_notes[c.key] = v; results[c.key] = v
+    for c in single:
+        if ads is not None and c.m.ad_id not in ads:
+            continue
         ad = ctx.store.ad(c.m.ad_id)
         fl = facts_for_ad(ctx, facts, c.m.ad_id, client, facts_model)
-        v = judge.judge(c.creative_rule, ad, fl, played_window(ctx, *c.key), client, judge_model, ctx.req["case_id"])
+        v = judge.judge(c.creative_rule, ad, fl, played_window(ctx, *c.key), client, judge_model, ctx.req["case_id"],
+                        media_paths=ctx.store.media_paths(c.m.ad_id))
         ctx.creative_verdicts[c.key] = v["verdict"]
         ctx.creative_notes[c.key] = v
         results[c.key] = v

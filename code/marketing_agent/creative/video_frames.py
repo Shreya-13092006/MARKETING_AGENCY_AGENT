@@ -41,13 +41,17 @@ def data_url(jpeg: bytes) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()
 
 
-def pick_timestamps(duration_ms: int, boundaries: list[int], n_even: int = 6) -> list[int]:
+def pick_timestamps(duration_ms: int, boundaries: list[int], n_even: int = 6, required: list[int] | None = None) -> list[int]:
+    """Frames to describe: just after each segment boundary, evenly spaced points and the end.
+    `required` timestamps (e.g. 0, 500, 1000 ms for first-second rules) are always kept."""
     ts = {min(250, duration_ms // 2)}
     ts |= {int(duration_ms * (i + 0.5) / n_even) for i in range(n_even)}
     ts |= {min(max(b + 250, 0), duration_ms - 100) for b in boundaries if b < duration_ms}
     ts.add(max(duration_ms - 300, 0))
+    req = sorted({min(max(r, 0), max(duration_ms - 1, 0)) for r in (required or [])})
     out = []
     for t in sorted(ts):
-        if not out or t - out[-1] >= 400:
+        if all(abs(t - r) >= 250 for r in req) and (not out or t - out[-1] >= 400):
             out.append(t)
-    return out[:14]
+    out = out[:14 - len(req)]
+    return sorted(set(out) | set(req))

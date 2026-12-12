@@ -11,14 +11,27 @@ CODE_DIR = Path(__file__).resolve().parents[1]
 REPO_DIR = CODE_DIR.parent
 
 
+KEY_SOURCE = "unset"
+
+
 def _load_dotenv():
+    """code/.env wins over a key already in the shell (a stale shell key must not shadow the rotated one);
+    a repo-root .env only fills gaps. Records where OPENAI_API_KEY came from, never its value."""
+    global KEY_SOURCE
+    if os.environ.get("OPENAI_API_KEY"):
+        KEY_SOURCE = "environment"
     try:
-        from dotenv import load_dotenv
+        from dotenv import dotenv_values
     except ImportError:
         return
-    for p in (CODE_DIR / ".env", REPO_DIR / ".env"):
-        if p.exists():
-            load_dotenv(p, override=False)
+    for p, override in ((CODE_DIR / ".env", True), (REPO_DIR / ".env", False)):
+        if not p.exists():
+            continue
+        for k, v in dotenv_values(p).items():
+            if v and (override or not os.environ.get(k)):
+                os.environ[k] = v
+                if k == "OPENAI_API_KEY":
+                    KEY_SOURCE = f"{p.parent.name}/{p.name}"
 
 
 @dataclass
