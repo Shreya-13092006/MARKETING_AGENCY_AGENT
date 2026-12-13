@@ -13,6 +13,7 @@ from pathlib import Path
 
 from .agent.case_context import CaseContext
 from .agent.cost_meter import CostMeter
+from .agent.cost_meter import LedgerWriteError
 from .agent.rules_only_planner import plan_row
 from .creative.creative_facts import CreativeFacts
 from .creative.judge import CreativeJudge
@@ -63,6 +64,13 @@ def cmd_run(a):
     system_prompt = (s.prompts_dir / "agent_system.md").read_text(encoding="utf-8")
     creative_model = s.cfg["models"]["creative"]
 
+    cascade_cfg = s.cfg.get("cascade", {})
+    cascade_mode = cascade_cfg.get("mode", "cascade" if cascade_cfg.get("enabled") else "off")
+    if not cascade_cfg.get("enabled"):
+        cascade_mode = "off"
+    cascade_counts = {"flagged_by_reason": {}, "terra_changed": 0, "terra_cost_usd": 0.0}
+    cascade_lock = __import__("threading").Lock()
+
     def one(cid):
         ctx = CaseContext.build(store, cid, s.cfg)
         apply_creative_verdicts(ctx, facts, judge, client if (use_model and a.judge_creatives) else None, creative_model, creative_model,
@@ -76,6 +84,34 @@ def cmd_run(a):
             reg = ToolRegistry(ctx, facts, judge, client if a.judge_creatives else None, creative_model)
             row, info = run_case(ctx, client, model, system_prompt, reg, run_dir / "traces" / f"{cid}.jsonl",
                                  s.cfg["loop"]["max_steps"])
+            from .agent.cascade import needs_escalation
+            reason = needs_escalation(info)
+            if reason:
+                info["cascade_reason"] = reason
+                with cascade_lock:
+                    cascade_counts["flagged_by_reason"][reason] = cascade_counts["flagged_by_reason"].get(reason, 0) + 1
+                if cascade_mode == "cascade" and len(meter.cascade_cases) < meter.max_cascade_cases:
+                    meter.start_cascade(cid)
+                    terra_reg = ToolRegistry(CaseContext.build(store, cid, s.cfg), facts, judge,
+                                             client if a.judge_creatives else None, creative_model)
+                    before = meter.by_case.get(f"{cid}#cascade", 0.0)
+                    try:
+                        terra_row, terra_info = run_case(terra_reg.ctx, client, s.cfg["models"]["cascade"], system_prompt,
+                            terra_reg, run_dir / "traces" / f"{cid}.terra.jsonl", s.cfg["loop"]["max_steps"],
+                            cascade=True)
+                    except Exception as exc:
+                        terra_row, terra_info = None, {"status": "ERROR", "error": str(exc)}
+                    after = meter.by_case.get(f"{cid}#cascade", 0.0)
+                    cascade_counts["terra_cost_usd"] += after - before
+                    from .agent.cascade import accepted_terra_row
+                    rules_row = plan_row(terra_reg.ctx)
+                    if terra_row is not None and not terra_info.get("error") and terra_info.get("validator_accepted"):
+                        if terra_row["allocations_json"] != row["allocations_json"] or terra_row["unallocated_budget_usd"] != row["unallocated_budget_usd"]:
+                            cascade_counts["terra_changed"] += 1
+                        row = accepted_terra_row(terra_row, rules_row, True)
+                    else:
+                        row = accepted_terra_row(None, rules_row, False)
+                    info["terra_status"] = terra_info.get("status")
         probs = check_plan(ctx, row)
         if probs:   # never write a row that breaks a hard rule: fall back to the deterministic plan
             info["check_problems"] = probs
@@ -93,6 +129,10 @@ def cmd_run(a):
             cid = futs[f]
             try:
                 row, info = f.result()
+            except LedgerWriteError:
+                for pending in futs:
+                    pending.cancel()
+                raise
             except Exception as e:  # noqa: BLE001
                 ctx = CaseContext.build(store, cid, s.cfg)
                 row, info = plan_row(ctx), {"case_id": cid, "status": "CRASH+fallback", "error": f"{type(e).__name__}: {e}"}
@@ -104,7 +144,8 @@ def cmd_run(a):
     manifest = {"run_id": run_id, "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "mode": "agent" if use_model else "rules_only", "model": model if use_model else None, "split": a.split,
                 "cases": len(ids), "seconds": round(time.time() - t0, 1), "cost": meter.summary(),
-                "statuses": _count(i["status"] for i in infos), "case_info": sorted(infos, key=lambda x: ids.index(x["case_id"]))}
+                "statuses": _count(i["status"] for i in infos), "cascade": cascade_counts,
+                "case_info": sorted(infos, key=lambda x: ids.index(x["case_id"]))}
     (run_dir / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False), encoding="utf-8", newline="\n")
     print(f"wrote {out} ({len(ordered)} rows); statuses {manifest['statuses']}; cost ${meter.run_usd:.4f}")
     if a.split == "scored" and not a.cases and not a.limit and not a.no_publish:

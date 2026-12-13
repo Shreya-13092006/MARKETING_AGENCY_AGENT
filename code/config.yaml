@@ -21,10 +21,11 @@ loop:
 evidence_pack: true
 worked_examples_dir: marketing_agent/prompts/examples
 
-# Cascade to terra on measured doubt (§6.10 part 3, Step 17b; not built yet, so it stays off)
+# Cascade to terra on measured doubt (§6.10 part 3, Step 17b; Step 18 enables it explicitly)
 cascade:
   enabled: false
-  reasons: [PARSE_DISAGREES_REGEX, PARSE_UNSTABLE, REVISED_TWICE, FELL_BACK]
+  mode: off                     # off | flag_only | cascade; enabled must also be true for terra calls
+  reasons: [REVISED_TWICE, FELL_BACK]
 
 # Budget guards (§6.5). check() runs before every call: ledger total + this run + the worst case
 # for the next call (estimated input x input rate + max_output_tokens x output rate) against each cap.

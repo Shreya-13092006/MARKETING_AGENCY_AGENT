@@ -69,6 +69,8 @@ class ToolRegistry:
         self.ctx, self.facts, self.judge, self.client, self.creative_model = ctx, facts, judge, client, creative_model
         self.final_row = None
         self.attempts = 0
+        self.rejections = 0
+        self.final_accepted = False
 
     # ------------------------------------------------------------------ dispatch
     def call(self, name: str, args: dict, call_id: str) -> dict:
@@ -249,8 +251,10 @@ class ToolRegistry:
                         creative_recommendations, ev, rationale)
         problems += check_plan(ctx, row)
         if problems and self.attempts <= 3:
+            self.rejections += 1
             return {"accepted": False, "problems": problems, "attempt": self.attempts}, [], []
         self.final_row = row
+        self.final_accepted = not problems
         return {"accepted": True, "problems_ignored": problems}, [], []
 
     def _rationale_checks(self, text: str) -> list[str]:

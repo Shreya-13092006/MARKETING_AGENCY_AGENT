@@ -9,7 +9,7 @@ import yaml
 CODE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CODE))
 
-from marketing_agent.agent.cost_meter import BudgetExceeded, CostMeter, UnknownModel  # noqa: E402
+from marketing_agent.agent.cost_meter import BudgetExceeded, CostMeter, LedgerWriteError, UnknownModel  # noqa: E402
 
 CFG = yaml.safe_load((CODE / "config.yaml").read_text(encoding="utf-8"))
 
@@ -130,3 +130,30 @@ def test_ledger_persists_and_total_cap_spans_runs(tmp_path):
     m2.record("gpt-6-luna", usage(10_000), "y")                           # 0.001
     led = json.loads((tmp_path / "budget_ledger.json").read_text())
     assert set(led["runs"]) == {"run_a", "run_b"} and led["lifetime_usd"] == pytest.approx(0.016)
+
+
+def test_ledger_replace_retries_permission_error(tmp_path, monkeypatch):
+    m = meter(tmp_path)
+    replace = __import__("os").replace
+    calls = 0
+
+    def flaky_replace(src, dst):
+        nonlocal calls
+        calls += 1
+        if calls < 3:
+            raise PermissionError("temporary Windows file lock")
+        replace(src, dst)
+
+    monkeypatch.setattr("marketing_agent.agent.cost_meter.os.replace", flaky_replace)
+    monkeypatch.setattr("marketing_agent.agent.cost_meter.time.sleep", lambda _: None)
+    m.record("gpt-6-luna", usage(1000, out=100), "case_retry")
+    assert calls == 3
+    assert json.loads((tmp_path / "budget_ledger.json").read_text())["runs"]["t1"]["calls"] == 1
+
+
+def test_ledger_write_failure_raises_and_stops_record(tmp_path, monkeypatch):
+    m = meter(tmp_path)
+    monkeypatch.setattr("marketing_agent.agent.cost_meter.os.replace", lambda *_: (_ for _ in ()).throw(PermissionError("locked")))
+    monkeypatch.setattr("marketing_agent.agent.cost_meter.time.sleep", lambda _: None)
+    with pytest.raises(LedgerWriteError):
+        m.record("gpt-6-luna", usage(1000, out=100), "case_failure")

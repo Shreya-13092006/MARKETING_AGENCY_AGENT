@@ -37,6 +37,10 @@ class UnknownModel(KeyError):
     pass
 
 
+class LedgerWriteError(OSError):
+    """A priced model call could not be durably recorded; the run must stop."""
+
+
 @dataclass(frozen=True)
 class Price:
     input: float
@@ -63,6 +67,7 @@ def usage_tokens(usage) -> dict:
 
 
 class CostMeter:
+    _ledger_lock = threading.RLock()
     def __init__(self, prices: dict, *, total_cap: float, run_cap: float, case_cap: float, cascade_case_cap: float,
                  max_cascade_cases: int, ledger_path: Path, run_id: str, call_log: Path | None = None):
         self.prices = {m: Price(p["input"], p["cached_input"], p.get("cache_write", p["input"]), p["output"])
@@ -99,10 +104,26 @@ class CostMeter:
     def _save_ledger(self):
         self.ledger_path.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp = tempfile.mkstemp(dir=self.ledger_path.parent, suffix=".tmp")
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
-            json.dump(self.ledger, fh, indent=1)
-            fh.write("\n")
-        os.replace(tmp, self.ledger_path)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+                json.dump(self.ledger, fh, indent=1)
+                fh.write("\n")
+                fh.flush()
+                os.fsync(fh.fileno())
+            for attempt in range(5):
+                try:
+                    os.replace(tmp, self.ledger_path)
+                    return
+                except PermissionError:
+                    if attempt == 4:
+                        raise
+                    time.sleep(0.02 * (2 ** attempt))
+        except OSError as exc:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise LedgerWriteError(f"could not persist spend ledger {self.ledger_path}: {exc}") from exc
 
     @property
     def lifetime_usd(self) -> float:
@@ -168,7 +189,7 @@ class CostMeter:
         t = usage_tokens(usage)
         usd = self.cost(model, t["input"], t["cached"], t["cache_write"], t["output"])
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        with self.lock:
+        with self.lock, self._ledger_lock:
             self.run_usd += usd
             if case_id is not None:
                 self.by_case[self._case_key(case_id, cascade)] += usd

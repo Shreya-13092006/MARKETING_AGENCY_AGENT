@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ..tools.registry import TOOLS, ToolRegistry
 from .case_context import CaseContext
-from .cost_meter import BudgetExceeded
+from .cost_meter import BudgetExceeded, LedgerWriteError
 from .rules_only_planner import plan_row
 
 
@@ -18,7 +18,7 @@ def _item_dict(it) -> dict:
 
 
 def run_case(ctx: CaseContext, client, model: str, system_prompt: str, registry: ToolRegistry, trace_path: Path,
-             max_steps: int = 30) -> tuple[dict, dict]:
+             max_steps: int = 30, cascade: bool = False) -> tuple[dict, dict]:
     case_id = ctx.req["case_id"]
     trace_path.parent.mkdir(parents=True, exist_ok=True)
     tf = open(trace_path, "w", encoding="utf-8", newline="\n")
@@ -32,7 +32,8 @@ def run_case(ctx: CaseContext, client, model: str, system_prompt: str, registry:
     log("start", model=model, as_of=ctx.req["as_of"], question=ctx.req["question"])
     try:
         for step in range(max_steps):
-            resp = client.create(model, items, instructions=system_prompt, tools=TOOLS, case_id=case_id, purpose="agent")
+            resp = client.create(model, items, instructions=system_prompt, tools=TOOLS, case_id=case_id,
+                                 purpose="agent", cascade=cascade)
             out = [_item_dict(i) for i in resp.output]
             u = resp.usage
             log("model", step=step, usage={"input": u.input_tokens, "output": u.output_tokens,
@@ -59,6 +60,9 @@ def run_case(ctx: CaseContext, client, model: str, system_prompt: str, registry:
             status = "MAX_STEPS"
     except BudgetExceeded as e:
         status, err = "BUDGET", str(e)
+    except LedgerWriteError:
+        tf.close()
+        raise
     except Exception as e:  # noqa: BLE001
         status, err = "ERROR", f"{type(e).__name__}: {e}"
     row = registry.final_row
@@ -68,4 +72,5 @@ def run_case(ctx: CaseContext, client, model: str, system_prompt: str, registry:
         log("fallback", reason=status, error=err)
     log("end", status=status, allocations=row["allocations_json"], unallocated=row["unallocated_budget_usd"])
     tf.close()
-    return row, {"case_id": case_id, "status": status, "error": err, "attempts": registry.attempts}
+    return row, {"case_id": case_id, "status": status, "error": err, "attempts": registry.attempts,
+                 "rejections": registry.rejections, "validator_accepted": registry.final_accepted}

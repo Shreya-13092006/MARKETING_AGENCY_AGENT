@@ -99,6 +99,18 @@ def write_usage(run_dir: Path | None, dest: Path):
                   f"- Created: {m['created_utc']}",
                   f"- Total model cost: **${c['total_usd']:.4f}** (OpenAI list prices from config.yaml)",
                   f"- Case statuses: {m['statuses']}", ""]
+        cascade = m.get("cascade", {})
+        if cascade:
+            reason_cases = {}
+            for case in m.get("case_info", []):
+                reason = case.get("cascade_reason")
+                if reason:
+                    reason_cases.setdefault(reason, []).append(case["case_id"])
+            lines += [f"- Cascade flagged by reason (counts): {cascade.get('flagged_by_reason', {})}"]
+            for reason, cases in sorted(reason_cases.items()):
+                lines.append(f"  - {reason}: {', '.join(cases)}")
+            lines += [
+                      f"- Terra changed allocations: {cascade.get('terra_changed', 0)}; terra cost: ${cascade.get('terra_cost_usd', 0):.4f}", ""]
         if c["by_model"]:
             lines += ["| Model | Calls | Input tokens | Cached input | Output tokens | Reasoning tokens | USD |", "|---|---|---|---|---|---|---|"]
             for k, v in c["by_model"].items():
