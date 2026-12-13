@@ -13,3 +13,10 @@ __pycache__/
 *.pyc
 dataset/DATABASE_AUDIT.md
 dataset/evaluation_matrix.csv
+
+# Submission artifacts: built at the repo root, kept out of version control (SUBMISSION.md, AGENTS.md)
+code.zip
+chat_transcript.zip
+agent-trace/
+agent-trace.zip
+submission-stage/
