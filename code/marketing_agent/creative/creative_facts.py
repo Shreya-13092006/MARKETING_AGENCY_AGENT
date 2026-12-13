@@ -11,7 +11,7 @@ from pathlib import Path
 from ..agent.model_client import ModelClient, strict_schema
 from . import video_frames as VF
 
-PROMPT_VERSION = "facts-v1"
+PROMPT_VERSION = "facts-v2"
 
 FRAME = strict_schema({"t_ms": {"type": "integer"}, "description": {"type": "string"},
                        "visible_text": {"type": "array", "items": {"type": "string"}}}, title="frame")
@@ -36,22 +36,37 @@ def sha256(p: Path) -> str:
     return h.hexdigest()
 
 
+def thin(ts: list[int], required: list[int], n: int) -> list[int]:
+    """Keep every required timestamp, then evenly spaced others, n in total."""
+    req = [t for t in ts if t in set(required)]
+    rest = [t for t in ts if t not in set(required)]
+    k = max(n - len(req), 0)
+    if len(rest) > k:
+        rest = [rest[round(i * (len(rest) - 1) / max(k - 1, 1))] for i in range(k)] if k else []
+    return sorted(set(req) | set(rest))
+
+
 class CreativeFacts:
     def __init__(self, media_root: Path, cache_dir: Path, prompts_dir: Path):
         self.root, self.cache = Path(media_root), Path(cache_dir)
         self.prompt = (Path(prompts_dir) / "describe_creative.md").read_text(encoding="utf-8")
+        self.prompt_sha = hashlib.sha256(self.prompt.encode("utf-8")).hexdigest()[:12]
 
     def cache_path(self, rel: str) -> Path:
-        return self.cache / f"{sha256(self.root / rel)[:24]}_{PROMPT_VERSION}.json"
+        return self.cache / f"{sha256(self.root / rel)[:24]}_{PROMPT_VERSION}_{self.prompt_sha}.json"
 
     @staticmethod
-    def covers(facts: dict | None, required_ts: list[int] | None) -> bool:
-        """Cached facts are reusable only if they include every required frame (videos only)."""
-        if not facts or not required_ts or facts.get("kind") != "video":
-            return facts is not None
-        have = set(facts.get("frame_timestamps_ms") or [f.get("t_ms") for f in facts.get("frames", [])])
+    def covers(facts: dict | None, required_ts: list[int] | None, detail: str = "low") -> bool:
+        """Cached facts are reusable only if they were asked for every required frame and at the needed detail."""
+        if facts is None or facts.get("error"):
+            return False
+        if facts.get("kind") != "video":
+            return True
+        if detail == "high" and facts.get("frame_detail") != "high":
+            return False
+        have = set(facts.get("requested_timestamps_ms") or [])
         dur = facts.get("duration_ms") or 0
-        return all(min(max(r, 0), max(dur - 1, 0)) in have for r in required_ts)
+        return all(min(max(r, 0), max(dur - 1, 0)) in have for r in (required_ts or []))
 
     def get(self, rel: str) -> dict | None:
         p = self.root / rel
@@ -60,39 +75,67 @@ class CreativeFacts:
         cp = self.cache_path(rel)
         return json.loads(cp.read_text(encoding="utf-8")) if cp.exists() else None
 
+    def _video_content(self, p: Path, duration_ms: int, ts: list[int], detail: str) -> tuple[list, list[int], list[int]]:
+        """-> (content, requested ts actually decoded, decoded ts). Frames are labelled with the decoded time."""
+        content = [{"type": "input_text", "text": f"Video, {duration_ms} ms long. Frames follow, each preceded by its timestamp."}]
+        asked, decoded = [], []
+        for t in ts:
+            r = VF.frame_jpeg(p, t)
+            if r is None or r[1] in decoded:      # past the last frame, or the same frame twice
+                continue
+            jpeg, dec = r
+            asked.append(t); decoded.append(dec)
+            content.append({"type": "input_text", "text": f"t_ms={dec}"})
+            content.append({"type": "input_image", "image_url": VF.data_url(jpeg), "detail": detail})
+        return content, asked, decoded
+
     def extract(self, rel: str, client: ModelClient, model: str, boundaries: list[int] | None = None, force=False,
-                required_ts: list[int] | None = None) -> dict:
+                required_ts: list[int] | None = None, detail: str = "low") -> dict:
         hit = None if force else self.get(rel)
-        if hit is not None and self.covers(hit, required_ts):
+        if self.covers(hit, required_ts, detail):
             return hit
+        from ..agent.model_client import OutputCutOff
         p = self.root / rel
-        content = []
-        local = {"media_path": rel, "sha256": sha256(p), "prompt_version": PROMPT_VERSION, "model": model}
+        local = {"media_path": rel, "sha256": sha256(p), "prompt_version": PROMPT_VERSION, "prompt_sha": self.prompt_sha,
+                 "model": model}
         probed, ffmpeg, pil = {}, {}, {}
+        retried = None
         if p.suffix.lower() in (".mp4", ".mov", ".webm"):
             probed = VF.probe(p)                       # duration_ms, width, height, has_audio
             local["kind"] = "video"
             ts = VF.pick_timestamps(probed["duration_ms"], boundaries or [], required=required_ts)
-            ffmpeg = {"frame_timestamps_ms": ts, "frame_detail": "low"}
-            content.append({"type": "input_text", "text": f"Video, {probed['duration_ms']} ms long. Frames follow, each preceded by its timestamp."})
-            for t in ts:
-                content.append({"type": "input_text", "text": f"t_ms={t}"})
-                content.append({"type": "input_image", "image_url": VF.data_url(VF.frame_jpeg(p, t)), "detail": "low"})
+            attempts = [ts, thin(ts, required_ts or [], 8)]
         else:
             from PIL import Image
             with Image.open(p) as im:
                 pil = {"width": im.width, "height": im.height}
             local["kind"] = "image"
-            content.append({"type": "input_text", "text": "Still image (t_ms=0)."})
-            content.append({"type": "input_image", "image_url": VF.data_url(VF.image_jpeg(p)), "detail": "high"})
-        facts, _ = client.json(model, [{"role": "user", "content": content}], FACTS_SCHEMA, instructions=self.prompt,
-                               purpose="creative_facts")
+            attempts = [None]
+        facts = None
+        for i, ts_try in enumerate(attempts):
+            if ts_try is None:
+                content = [{"type": "input_text", "text": "Still image (t_ms=0)."},
+                           {"type": "input_image", "image_url": VF.data_url(VF.image_jpeg(p)), "detail": "high"}]
+                decoded = [0]
+            else:
+                content, asked, decoded = self._video_content(p, probed["duration_ms"], ts_try, detail)
+                ffmpeg = {"requested_timestamps_ms": asked, "frame_timestamps_ms": decoded, "frame_detail": detail,
+                          "required_timestamps_ms": sorted(required_ts or [])}
+            try:
+                facts, _ = client.json(model, [{"role": "user", "content": content}], FACTS_SCHEMA, instructions=self.prompt,
+                                       purpose="creative_facts")
+                break
+            except OutputCutOff as e:
+                retried = f"attempt {i + 1} with {len(decoded)} frames cut off ({e})"
+                if i + 1 == len(attempts) or len(attempts[i + 1] or []) >= len(ts_try or []):
+                    return {"media_path": rel, "error": f"facts output cut off: {retried}"}
         model_keys = list(facts)
-        sent = set(ffmpeg.get("frame_timestamps_ms", [0]))
+        sent = set(decoded)
         stray = [f.get("t_ms") for f in facts.get("frames", []) if f.get("t_ms") not in sent]
+        facts["frames"] = [f for f in facts.get("frames", []) if f.get("t_ms") in sent]   # drop frames never sent
         facts.update(local); facts.update(probed); facts.update(pil); facts.update(ffmpeg)
         facts["provenance"] = {"model": model_keys, "ffprobe": list(probed), "ffmpeg": list(ffmpeg), "pil": list(pil),
-                               "local": list(local), "frames_with_unsent_t_ms": stray}
+                               "local": list(local), "dropped_stray_frames_t_ms": stray, "retry": retried}
         cp = self.cache_path(rel); cp.parent.mkdir(parents=True, exist_ok=True)
         cp.write_text(json.dumps(facts, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
         return facts

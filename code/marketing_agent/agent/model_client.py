@@ -64,7 +64,16 @@ class ModelClient:
 
     def json(self, model: str, prompt: list, schema: dict, *, instructions: str | None = None, case_id=None, purpose="json"):
         r = self.create(model, prompt, instructions=instructions, schema=schema, case_id=case_id, purpose=purpose)
-        return json.loads(r.output_text), r
+        if getattr(r, "status", None) == "incomplete":
+            raise OutputCutOff(str(getattr(getattr(r, "incomplete_details", None), "reason", "incomplete")))
+        try:
+            return json.loads(r.output_text), r
+        except json.JSONDecodeError as e:   # truncated JSON is a cut-off too
+            raise OutputCutOff(f"unparseable output: {e}") from e
+
+
+class OutputCutOff(RuntimeError):
+    """The model stopped before finishing its JSON (max_output_tokens or similar). The call was still billed."""
 
 
 def strict_schema(props: dict, required: list | None = None, title: str = "result") -> dict:

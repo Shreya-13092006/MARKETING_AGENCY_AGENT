@@ -11,7 +11,7 @@ from pathlib import Path
 
 from ..agent.model_client import ModelClient, strict_schema
 
-JUDGE_VERSION = "judge-v2"
+JUDGE_VERSION = "judge-v3"
 CTAS = ["Learn More", "Learn more", "Shop Now", "Shop now", "Book Now", "Request a demo", "Install Now", "Sign Up", "Order Now",
         "Get Offer", "Download", "Get Quote", "Apply Now", "Contact Us", "Subscribe", "Watch More", "Get Directions", "Send Message"]
 
@@ -39,12 +39,18 @@ def cta_check(rule: str, cta: str | None) -> tuple[str, str] | None:
     return None
 
 
+def prompt_hash(text: str) -> str:
+    """Goes into every cache key, so editing a prompt invalidates what it produced."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
 def verdict_from_clauses(rows: list[dict]) -> str:
-    """Only visible clauses decide: any 'no' -> fail; all 'yes' (and at least one) -> pass; else unknown."""
+    """Only visible clauses decide: any 'no' -> fail; pass needs every visible clause 'yes' AND at least one of them
+    judged by the model (code checks alone only say the media type is right, not that the content is)."""
     vis = [r for r in rows if r.get("checkable", "visible") == "visible"]
     if any(r["met"] == "no" for r in vis):
         return "fail"
-    if vis and all(r["met"] == "yes" for r in vis):
+    if vis and all(r["met"] == "yes" for r in vis) and any(r.get("method") == "model" for r in vis):
         return "pass"
     return "unknown"
 
@@ -83,7 +89,8 @@ class CreativeJudge:
 
     def judge(self, rule: str, ad: dict, facts: list[dict], played_ms: int | None, client: ModelClient | None,
               model: str, case_id: str | None = None, media_paths: list[str] | None = None) -> dict:
-        from .media_check import media_check
+        from .media_check import media_check, rule_core
+        full_rule, rule = rule, rule_core(rule)
         pre_rows = []
         det = cta_check(rule, ad.get("cta"))
         if det:
@@ -93,14 +100,14 @@ class CreativeJudge:
                 return finish(pre_rows, det[1], "code:cta")
         if media_paths is None:
             media_paths = [f.get("media_path") for f in facts if f]
-        mv, mrows = media_check(rule, media_paths, played_ms)
+        mv, mrows = media_check(full_rule, media_paths, played_ms)
         pre_rows += [dict(r, clause=r.pop("requirement")) for r in mrows]
         if mv == "fail":
             return finish(pre_rows, next(r["evidence"] for r in pre_rows if r["met"] == "no"), "code:media")
         if any(f is None or f.get("error") for f in facts):
             return {"verdict": "unknown", "reason": "creative facts not extracted for this media", "requirements": pre_rows,
                     "not_checked": [], "method": "missing_facts"}
-        key = self._key(JUDGE_VERSION, rule, ad["ad_id"], ad.get("ad_copy"), ad.get("cta"),
+        key = self._key(JUDGE_VERSION, prompt_hash(self.prompt), rule, ad["ad_id"], ad.get("ad_copy"), ad.get("cta"),
                         [(f.get("sha256"), [fr.get("t_ms") for fr in f.get("frames", [])]) for f in facts], played_ms, model)
         cp = self.cache / f"{key}.json"
         if cp.exists():
@@ -122,10 +129,12 @@ class CreativeJudge:
         for r in rows:
             if r.get("checkable") == "not_checkable":
                 r["met"] = "skipped"
-        return finish(rows, out.get("reason", ""), f"model:{model}")
+        v = finish(rows, out.get("reason", ""), f"model:{model}")
+        v["rule_core"] = rule
+        return v
 
 
-LABEL_VERSION = "label-v1"
+LABEL_VERSION = "label-v2"
 
 
 def label_schema(ad_ids: list[str]) -> dict:
@@ -140,14 +149,18 @@ def label_schema(ad_ids: list[str]) -> dict:
 
 
 def label_verdicts(out: dict, ad_ids: list[str], method: str) -> dict[str, dict]:
-    """choice -> per-ad verdicts; at most one pass by construction."""
+    """choice -> per-ad verdicts. An ad passes only when it is the choice AND its own matches_label is 'yes';
+    a choice whose per-ad evidence is 'cannot_tell' is unknown, and a choice marked 'no' fails. At most one pass."""
     ev = {e["ad_id"]: e for e in out.get("per_ad", [])}
     res = {}
     for a in ad_ids:
+        own = ev.get(a, {}).get("matches_label", "cannot_tell")
         if out["choice"] == "unsure":
             v = "unknown"
+        elif out["choice"] == a:
+            v = {"yes": "pass", "no": "fail"}.get(own, "unknown")
         else:
-            v = "pass" if out["choice"] == a else "fail"
+            v = "fail" if own != "yes" or out["choice"] in ad_ids else "unknown"
         res[a] = {"verdict": v, "reason": out.get("reason", ""), "method": method, "choice": out["choice"],
                   "requirements": [{"requirement": "matches the placement label", "met": ev.get(a, {}).get("matches_label", "cannot_tell"),
                                     "evidence": ev.get(a, {}).get("evidence", "")}]}
@@ -167,8 +180,9 @@ class LabelJudge:
         ad_ids = [x["ad"]["ad_id"] for x in ads]
         if any(f is None or f.get("error") for x in ads for f in x["facts"]):
             return {a: {"verdict": "unknown", "reason": "creative facts not extracted", "requirements": [], "method": "missing_facts"} for a in ad_ids}
-        key = hashlib.sha256(json.dumps([LABEL_VERSION, label, model, [[x["ad"]["ad_id"], x["ad"].get("ad_copy"), x["ad"].get("cta"),
-                                         [f.get("sha256") for f in x["facts"]], x["played_ms"]] for x in ads]],
+        key = hashlib.sha256(json.dumps([LABEL_VERSION, prompt_hash(self.prompt), label, model, [[x["ad"]["ad_id"], x["ad"].get("ad_copy"), x["ad"].get("cta"),
+                                         [(f.get("sha256"), [fr.get("t_ms") for fr in f.get("frames", [])]) for f in x["facts"]],
+                                         x["played_ms"]] for x in ads]],
                                         ensure_ascii=False).encode()).hexdigest()[:24]
         cp = self.cache / f"label_{key}.json"
         if cp.exists():
@@ -177,8 +191,7 @@ class LabelJudge:
             return {a: {"verdict": "unknown", "reason": "no model available", "requirements": [], "method": "no_model"} for a in ad_ids}
         msg = {"placement_label": label, "candidates": [
             {"ad_id": x["ad"]["ad_id"], "ad_copy": x["ad"].get("ad_copy"), "cta": x["ad"].get("cta"), "played_window_ms": x["played_ms"],
-             "creative_facts": [{k: f.get(k) for k in ("kind", "duration_ms", "summary", "visible_text", "people", "products_and_variants",
-                                                       "setting", "frames")} for f in x["facts"]]} for x in ads]}
+             "creative_facts": slim_facts(x["facts"], x["played_ms"])} for x in ads]}
         out, _ = client.json(model, [{"role": "user", "content": [{"type": "input_text", "text": json.dumps(msg, ensure_ascii=False)}]}],
                              label_schema(ad_ids), instructions=self.prompt, case_id=case_id, purpose="creative_label")
         cp.parent.mkdir(parents=True, exist_ok=True)

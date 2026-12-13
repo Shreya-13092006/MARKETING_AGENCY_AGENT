@@ -199,6 +199,15 @@ def _print_work_plan(wp, est, model, s, cached):
             flag += f" [media pre-check: {ps[0]['media_precheck']}]"
         print(f"  {ad:7} {src:9} {' '.join(cases):24} {' '.join(ids):27} {kind}{flag}")
         print(f"          rule: {_short(rule)}")
+    fails = {}
+    for p in wp.pairs:
+        if p.get("code_fail") and p["source"] != "question":
+            fails.setdefault((p["ad_id"], p["rule"]), (p, []))[1].append(p["case_id"])
+    print(f"\nCode fails before any model call: {len(fails)} (ad, rule) pairs")
+    print(f"  {'case':10}{'ad':8}{'check':42}{'regex':18}matched text -> evidence")
+    for (ad, _), (p, cs) in sorted(fails.items(), key=lambda kv: int(kv[1][1][0].split("_")[1])):
+        cf = p["code_fail"]
+        print(f"  {','.join(sorted(set(cs))):10}{ad:8}{cf['check'][:41]:42}{str(cf['pattern']):18}\"{cf['matched']}\" -> {cf['evidence']}")
     print(f"\nDry-run cost on {model} (no call made):")
     print(f"  calls: {est['facts_calls']} media descriptions + {est['judge_calls']} rule judgments")
     print(f"  input tokens (estimate): {est['input_tokens']:,}")

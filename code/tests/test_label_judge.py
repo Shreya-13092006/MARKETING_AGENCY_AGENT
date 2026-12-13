@@ -26,9 +26,10 @@ class FakeClient:
                 "choice": self.choice, "reason": "r"}, None
 
 
+# per_ad says ad_09 matches (yes) and ad_11 does not (no)
 @pytest.mark.parametrize("choice,expected", [("ad_09", {"ad_09": "pass", "ad_11": "fail"}),
-                                             ("ad_11", {"ad_09": "fail", "ad_11": "pass"}),
-                                             ("none", {"ad_09": "fail", "ad_11": "fail"}),
+                                             ("ad_11", {"ad_09": "fail", "ad_11": "fail"}),     # chosen but its own match is "no"
+                                             ("none", {"ad_09": "unknown", "ad_11": "fail"}),   # "none" contradicts ad_09's "yes"
                                              ("unsure", {"ad_09": "unknown", "ad_11": "unknown"})])
 def test_one_call_at_most_one_pass(tmp_path, choice, expected):
     (tmp_path / "judge_label.md").write_text("prompt", encoding="utf-8")
@@ -52,3 +53,24 @@ def test_missing_facts_is_unknown_without_a_call(tmp_path):
 def test_schema_is_strict():
     s = label_schema(["ad_1", "ad_2"])
     assert s["additionalProperties"] is False and set(s["required"]) == {"per_ad", "choice", "reason"}
+
+
+def test_chosen_ad_with_cannot_tell_is_unknown(tmp_path):
+    (tmp_path / "judge_label.md").write_text("prompt", encoding="utf-8")
+
+    class C(FakeClient):
+        def json(self, model, prompt, schema, **kw):
+            self.calls += 1
+            return {"per_ad": [{"ad_id": "ad_09", "matches_label": "cannot_tell", "evidence": ""},
+                               {"ad_id": "ad_11", "matches_label": "no", "evidence": ""}], "choice": "ad_09", "reason": "r"}, None
+    out = LabelJudge(tmp_path, tmp_path).judge("Apple Watch close-up", ADS, C("ad_09"), "gpt-6-luna")
+    assert out["ad_09"]["verdict"] == "unknown" and out["ad_11"]["verdict"] == "fail"
+
+
+def test_prompt_text_is_in_the_cache_key(tmp_path):
+    (tmp_path / "judge_label.md").write_text("prompt one", encoding="utf-8")
+    fc = FakeClient("ad_09")
+    LabelJudge(tmp_path, tmp_path).judge("x", ADS, fc, "gpt-6-luna")
+    (tmp_path / "judge_label.md").write_text("prompt two", encoding="utf-8")
+    LabelJudge(tmp_path, tmp_path).judge("x", ADS, fc, "gpt-6-luna")
+    assert fc.calls == 2

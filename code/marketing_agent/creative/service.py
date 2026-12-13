@@ -35,13 +35,27 @@ def required_frames(ctx: CaseContext, ad_id: str) -> list[int]:
     return OPENING_FRAMES_MS if any(is_first_second_rule(r) for r in rules) else []
 
 
+def frame_detail(ctx: CaseContext, ad_id: str) -> str:
+    """'high' when any rule on this ad needs legible text or is about the first second; else 'low'."""
+    from .media_check import is_first_second_rule, is_legible_rule
+    rules = [c.creative_rule for c in ctx.cands if c.m.ad_id == ad_id and c.creative_rule]
+    return "high" if any(is_first_second_rule(r) or is_legible_rule(r) for r in rules) else "low"
+
+
 def facts_for_ad(ctx: CaseContext, facts: CreativeFacts, ad_id: str, client=None, model: str | None = None) -> list[dict]:
     out = []
-    req = required_frames(ctx, ad_id)
+    req, det = required_frames(ctx, ad_id), frame_detail(ctx, ad_id)
     for rel in ctx.store.media_paths(ad_id):
         f = facts.get(rel)
-        if not facts.covers(f, req):
-            f = facts.extract(rel, client, model, boundaries(ctx, ad_id), force=f is not None, required_ts=req) if client is not None else None
+        if not facts.covers(f, req, det):
+            if client is not None:
+                # keep what an earlier extraction of this shared file needed, so two ads never undo each other
+                old = f if f and not f.get("error") else {}
+                r2 = sorted(set(req) | set(old.get("required_timestamps_ms") or []))
+                d2 = "high" if "high" in (det, old.get("frame_detail")) else "low"
+                f = facts.extract(rel, client, model, boundaries(ctx, ad_id), force=True, required_ts=r2, detail=d2)
+            elif f is not None and not f.get("error") and f.get("kind") == "video":
+                f = dict(f, error="cached facts lack the required frames or detail")
         out.append(f)
     return out
 
