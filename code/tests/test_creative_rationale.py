@@ -7,39 +7,55 @@ CODE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CODE))
 
 from marketing_agent.agent.case_context import (CaseContext, append_creative_rationale,
-    creative_rationale_for_candidate)  # noqa: E402
+    creative_rationale_for_candidate, creative_requirement)  # noqa: E402
 
 
 def test_fail_rationale_names_broken_rule_evidence():
     text = creative_rationale_for_candidate("ad_71", "fail", "Panchvati storefront",
-        {"reason": "the image address identifies Sambhajinagar, not Panchvati"})
+        {"reason": "The ad fails because The image address identifies Sambhajinagar, not Panchvati.."})
     assert "ad_71 fails the creative rule" in text
-    assert "image address identifies Sambhajinagar" in text
+    assert text == "Held: ad_71 fails the creative rule because the image address identifies Sambhajinagar, not Panchvati."
+    assert not text.endswith("..")
 
 
-def test_unknown_rationale_says_insufficient_evidence_and_rule_need():
-    text = creative_rationale_for_candidate("ad_206", "unknown",
-        "Show the green-sweater discussion shot with the laptop out of frame in the video.", {})
-    assert text == "held: insufficient evidence that Show the green-sweater discussion shot with the laptop out of frame in the video (ad ad_206)."
+def test_fail_rationale_strips_fail_prefix_and_lowercases_first_letter():
+    text = creative_rationale_for_candidate("ad_207", "fail", "dialogue teaser",
+        {"reason": "Fail: The visible shot has a laptop in frame.."})
+    assert text == "Held: ad_207 fails the creative rule because the visible shot has a laptop in frame."
 
 
-def test_unknown_case_without_a_pass_has_case_level_hold_wording():
+def test_unknown_case_has_one_concise_hold_line_without_boilerplate():
     ctx = object.__new__(CaseContext)
-    ctx.cands = [SimpleNamespace(creative_rule="Show a green-sweater discussion shot.", creative_verdict="unknown")]
+    rule = ("Signed trafficking handoff for both trial variants. The fit placement requires a side-on view that "
+            "makes the position of the blue open-ear clip visible while the wearer is moving. The approved package "
+            "uses the delivered ad and its associated asset. Apply the limit to the footage that actually played.")
+    ctx.cands = [
+        SimpleNamespace(m=SimpleNamespace(ad_id="ad_200"), creative_rule=rule, creative_verdict="unknown"),
+        SimpleNamespace(m=SimpleNamespace(ad_id="ad_201"), creative_rule=rule, creative_verdict="unknown"),
+    ]
     note, = ctx.creative_case_unknown_notes()
-    assert note == "held: insufficient evidence; no ad could be confirmed to meet Show a green-sweater discussion shot."
+    assert note == ("Held: ad_200, ad_201 (insufficient evidence the served footage meets a side-on view that makes "
+                    "the position of the blue open-ear clip visible while the wearer is moving).")
+    assert "Signed trafficking handoff" not in note
+    assert "approved package" not in note
+    assert "Apply the limit" not in note
     row = append_creative_rationale({"rationale": "Fund nothing today."}, [], [note])
     assert note in row["rationale"]
-    assert "no ad could be confirmed to meet Show a green-sweater discussion shot" in row["rationale"]
 
 
-def test_case_level_unknown_hold_is_suppressed_when_an_ad_passes():
+def test_unknown_case_without_requires_uses_requirement_fallback():
     ctx = object.__new__(CaseContext)
-    ctx.cands = [
-        SimpleNamespace(creative_rule="Rule A", creative_verdict="unknown"),
-        SimpleNamespace(creative_rule="Rule B", creative_verdict="pass"),
+    ctx.cands = [SimpleNamespace(m=SimpleNamespace(ad_id="ad_12"), creative_rule="Specific visual standard.",
+                                 creative_verdict="unknown")]
+    assert ctx.creative_case_unknown_notes() == [
+        "Held: ad_12 (insufficient evidence the served footage meets the placement's creative requirement)."
     ]
-    assert ctx.creative_case_unknown_notes() == []
+
+
+def test_requirement_uses_only_the_sentence_that_contains_requires():
+    rule = ("Signed trafficking handoff. The dialogue teaser slot requires the green-sweater discussion shot "
+            "with the laptop out of frame. The approved package is unchanged.")
+    assert creative_requirement(rule) == "the green-sweater discussion shot with the laptop out of frame"
 
 
 def test_pass_adds_no_creative_rationale():

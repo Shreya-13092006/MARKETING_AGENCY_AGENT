@@ -34,9 +34,23 @@ def num(x):
 def creative_rationale_for_candidate(ad_id: str, verdict: str, rule: str, note: dict) -> str:
     if verdict == "fail":
         reason = note.get("reason") or "the visible creative breaks a placement requirement"
+        reason = re.sub(r"^\s*(?:The ad fails because|Fail:)\s*", "", reason, flags=re.IGNORECASE).strip()
+        reason = reason.rstrip(" .")
+        if reason:
+            reason = reason[0].lower() + reason[1:]
         return f"Held: {ad_id} fails the creative rule because {reason}."
-    rule = re.sub(r"\s+", " ", (rule or "the placement requirement")).strip().rstrip(" .")
-    return f"held: insufficient evidence that {rule} (ad {ad_id})."
+    return ""
+
+
+def creative_requirement(rule: str) -> str:
+    normalized = re.sub(r"\s+", " ", (rule or "")).strip()
+    for sentence in re.split(r"(?<=[.!?])\s+", normalized):
+        match = re.search(r"\brequires\b\s*(.+)$", sentence, flags=re.IGNORECASE)
+        if match:
+            requirement = match.group(1).strip().rstrip(" .!?\"'")
+            if requirement:
+                return requirement
+    return "the placement's creative requirement"
 
 
 def append_creative_rationale(row: dict, notes: list[str], case_notes: list[str] | None = None) -> dict:
@@ -354,18 +368,16 @@ class CaseContext:
     def creative_rationale_notes(self) -> list[str]:
         return [creative_rationale_for_candidate(c.m.ad_id, c.creative_verdict, c.creative_rule,
                                                  self.creative_notes.get(c.key, {}))
-                for c in self.cands if c.creative_verdict in ("fail", "unknown")]
+                for c in self.cands if c.creative_verdict == "fail"]
 
     def creative_case_unknown_notes(self) -> list[str]:
-        creative = [c for c in self.cands if c.creative_rule]
-        if not creative or any(c.creative_verdict == "pass" for c in creative):
-            return []
-        unknown = [c for c in creative if c.creative_verdict == "unknown"]
+        unknown = [c for c in self.cands if c.creative_rule and c.creative_verdict == "unknown"]
         if not unknown:
             return []
-        rules = sorted({re.sub(r"\s+", " ", (c.creative_rule or "the placement requirement")).strip().rstrip(" .")
-                        for c in unknown})
-        return [f"held: insufficient evidence; no ad could be confirmed to meet {rule}." for rule in rules]
+        ads = sorted({c.m.ad_id for c in unknown}, key=lambda ad: int(ad.split("_")[-1]))
+        requirements = sorted({creative_requirement(c.creative_rule) for c in unknown})
+        requirement = " and ".join(requirements)
+        return [f"Held: {', '.join(ads)} (insufficient evidence the served footage meets {requirement})."]
 
     def template_rationale(self) -> str:
         req, a = self.req, self.allocation
