@@ -6,6 +6,22 @@
 2. Put your implementation in `code/`. Check the [input list](problem_statement.md#files-provided) for the files needed for a scored run. Use the examples in the published problem statement for format questions before kickoff.
 3. Keep the participant-facing kickoff inputs under `dataset/` intact. Generate `output.csv` at the repository root by running the solution through its API. If the generated CSV needs a correction, fix the solution and rerun it.
 
+## Continuing this submission
+
+- Read [HANDOFF.md](HANDOFF.md) first. It covers the current state, the numbers, the open issues and the next steps. The binding design is [code/ARCHITECTURE_PLAN.md](code/ARCHITECTURE_PLAN.md).
+- Never open, print, copy or commit `code/.env`. It holds the API key. Check for key presence by hash or count only.
+- Run these checks after every change, from the repo root:
+
+  ```text
+  python -m pytest code/tests -q
+  python code/tests/check_steps_1_4.py
+  python code/main.py run --rules-only --no-publish --run-id dev-check
+  python .claude/skills/campaign-eval/scripts/check_output.py --output code/runs/dev-check/output.csv --requests dataset/marketing_requests.csv --dataset dataset
+  python code/evaluation/main.py --run-dir code/runs/dev-check
+  ```
+
+  Expect: all tests pass, 15/15, 500 rows, 0 FAIL, samples 37/37, and every changed row explained.
+
 ## Checks before calling a run complete
 
 - Use `as_of` as the cutoff for historical evidence. Cite the records behind each claim and check the eligible markets, audiences, and channels.
