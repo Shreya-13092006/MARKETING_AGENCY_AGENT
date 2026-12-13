@@ -1,0 +1,15 @@
+# Local and generated files kept out of version control (see AGENTS.md)
+.env
+**/.env
+!.env.example
+!**/.env.example
+runs/
+**/creative_cache/
+data_clean/
+.claude/
+log.txt
+output.csv
+__pycache__/
+*.pyc
+dataset/DATABASE_AUDIT.md
+dataset/evaluation_matrix.csv
