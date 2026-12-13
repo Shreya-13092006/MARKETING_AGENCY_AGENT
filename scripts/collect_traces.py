@@ -23,8 +23,7 @@ REPO = Path(__file__).resolve().parents[1]
 OUT = REPO / "agent-trace"
 HOME = Path(os.environ.get("USERPROFILE") or Path.home())
 KEY = re.compile(r"sk-[A-Za-z0-9_-]{20,}")
-# Other Claude Code project folders (sessions started outside the checkout): copy a session only if its text
-# mentions one of these markers. The memory/ folder is never copied.
+# Additional Claude Code sessions: copy only matching root-level JSONL files. Memory folders are excluded.
 EXTRA_CLAUDE_PROJECTS = ["C--Users-shoer"]
 MARKERS = ("hackerrank-orchestrate", "marketing_agent")
 
@@ -46,30 +45,38 @@ def claude_files(proj: Path) -> list[Path]:
     if not proj.is_dir():
         return []
     files = set(proj.glob("*.jsonl")) | set(proj.glob("*/subagents/**/*.jsonl"))
-    return sorted(f for f in files if "memory" not in f.relative_to(proj).parts)
+    return sorted(f for f in files if "memory" not in {part.lower() for part in f.relative_to(proj).parts})
 
 
 def mentions_repo(f: Path) -> bool:
     with open(f, encoding="utf-8", errors="replace") as fh:
         for line in fh:
-            if any(m in line for m in MARKERS):
+            lowered = line.lower()
+            if any(m in lowered for m in MARKERS):
                 return True
     return False
 
 
 def extra_claude_files() -> tuple[list[tuple[Path, Path]], int]:
-    """(file, base) pairs from EXTRA_CLAUDE_PROJECTS whose session mentions the repo, with the session's subagent
-    files. Returns the pairs and the number of matching sessions."""
+    """Return only matching root-level session JSONLs and the number of matching sessions."""
     out, sessions = [], 0
     for name in EXTRA_CLAUDE_PROJECTS:
         proj = HOME / ".claude" / "projects" / name
         if not proj.is_dir() or proj == claude_project_dir():
             continue
         for s in sorted(proj.glob("*.jsonl")):
+            if "memory" in {part.lower() for part in s.relative_to(proj).parts}:
+                continue
             if mentions_repo(s):
                 sessions += 1
                 out.append((s, proj.parent))
-                out += [(f, proj.parent) for f in sorted((proj / s.stem).glob("subagents/**/*.jsonl"))]
+                subagents = (proj / s.stem / "subagents")
+                if subagents.is_dir():
+                    out += [
+                        (f, proj.parent)
+                        for f in sorted(subagents.rglob("*.jsonl"))
+                        if "memory" not in {part.lower() for part in f.relative_to(proj).parts}
+                    ]
     return out, sessions
 
 
