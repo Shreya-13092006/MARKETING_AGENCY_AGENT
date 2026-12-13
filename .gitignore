@@ -20,3 +20,6 @@ chat_transcript.zip
 agent-trace/
 agent-trace.zip
 submission-stage/
+
+# Local list of email addresses scripts/collect_traces.py redacts (personal data)
+scripts/redact_emails.local
