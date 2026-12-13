@@ -62,8 +62,10 @@ class ModelClient:
         self.meter.record(model, resp.usage, case_id, purpose, cascade)
         return resp
 
-    def json(self, model: str, prompt: list, schema: dict, *, instructions: str | None = None, case_id=None, purpose="json"):
-        r = self.create(model, prompt, instructions=instructions, schema=schema, case_id=case_id, purpose=purpose)
+    def json(self, model: str, prompt: list, schema: dict, *, instructions: str | None = None, case_id=None, purpose="json",
+             cascade: bool = False, max_output_tokens: int | None = None):
+        r = self.create(model, prompt, instructions=instructions, schema=schema, case_id=case_id, purpose=purpose,
+                        cascade=cascade, max_output_tokens=max_output_tokens)
         if getattr(r, "status", None) == "incomplete":
             raise OutputCutOff(str(getattr(getattr(r, "incomplete_details", None), "reason", "incomplete")))
         try:

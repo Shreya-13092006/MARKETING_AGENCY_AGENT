@@ -28,6 +28,7 @@ It needs no API key; it reads the creative verdicts from `code/evaluation/creati
 Done:
 - 0–8: config, loader, metrics, limits, gate, allocator, writer, sample scorer, regex params. Baseline `3f674b9`. Step 3 rewritten in `b203772`.
 - 15a: creative facts, judge and verdict export. Commits: `d9aaaf3`, `9af0d35`, `e616e56`.
+  - The self-consistency vote run (luna x3, terra on splits), the mirror check, prompt-version stamps and the partial-run guard are in the commit after `6cd8264`.
 
 Partial:
 - 9–11: tool layer, `submit_plan` and agent loop are written (`3f674b9`) but have never been run with a model.
@@ -43,8 +44,6 @@ Not started:
 - 17b: cascade (`agent/cascade.py`). `config.yaml` `cascade.enabled` is false.
 - 19: hand-in.
 
-Uncommitted: the self-consistency vote run (luna x3, terra on splits), the mirror check, prompt-version stamping and the partial-run guard. The owner asked to hold that commit until they say so.
-
 Next steps, in order:
 1. 11b: split the 37 samples 25 dev / 12 holdout into `evaluation/split.json`, then build the worked examples from the dev half only.
 2. 17b: cascade to terra on measured doubt.
@@ -56,7 +55,7 @@ Next steps, in order:
 - 64 scored cases were held by creative rules ($8,870). 50 now fund something; $6,760 released. 14 still hold.
 - Creative verdicts (128 lines): 56 pass, 69 fail, 3 unknown.
   - The unknowns: case_246 ad_206, case_456 ad_194, case_536 ad_204.
-- Lifetime OpenAI spend (`code/budget_ledger.json`): $0.1874 of the $15 cap.
+- Lifetime OpenAI spend (`code/budget_ledger.json`): $0.187 of the $15 cap.
 
 ## Rules that must not break
 - **as_of visibility:** no delivery, report or limit dated after `as_of`; the latest report ≤ as_of wins.
@@ -92,6 +91,8 @@ Byte-identical check: move `code/creative_cache` aside, rerun rules-only, and `c
   - case_246: the facts don't establish a discussion shot or that the laptop is out of frame.
   - case_456: unclear whether "Quick Share" labels the phone screen; terra said cannot_tell.
   - case_536: unclear whether the payment card is a checkout capture.
+- **case_536 ad_204 is still unknown after terra.** The luna votes were unknown/fail/fail, and terra could not tell whether the payment card is a checkout capture.
+- **case_376/536 is a mirror pair on ad_204.** ad_204 passes case_376 and is unknown in case_536. It did not go to the mirror check, because no ad passes both rules there.
 - **Mirror pairs where terra confirmed one ad meets both rules:** case_126/228 (ad_198) and case_268/627 (ad_203). Both stand as passes.
 - **Label rules are judged once and not voted on.**
 - **Some files mix line endings:** `core.autocrlf` warnings on commit. The files are written with LF.

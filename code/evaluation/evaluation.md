@@ -1,6 +1,6 @@
 # Evaluation
 
-Generated 2026-12-13T01:22:18+00:00 for `output.csv` (run `final-rules-creative`).
+Generated 2026-12-13T06:02:03+00:00 for `output.csv` (run `final-rules-votes`).
 
 ## How cases are judged
 
@@ -23,7 +23,7 @@ Verdicts:
 ## Summary
 
 - File checks: OK
-- Verdicts: {'REVIEW': 365, 'PASS': 135}
+- Verdicts: {'REVIEW': 366, 'PASS': 134}
 - Public samples (deterministic core vs `sample_output.csv`): allocations 37/37 exact, metrics 270/270 exact
 - Rows that agree with the deterministic plan: 450/500
 
@@ -143,7 +143,7 @@ Most common review reasons:
 | case_158 | REVIEW | ad_123/scope_1387 $155 | 0 | free-text rules to verify semantically: signed_terms_effective ; terms_already_reflect_returns ; effective_on=2026-06-16 ; text_dollars=155/22/25; net value must come from signed text terms (no outcome_value_usd column) |
 | case_160 | REVIEW | ad_21/scope_1144 $135 | 0 | free-text rules to verify semantically: reference_extract ; one_peer_idea_with_cited_detail |
 | case_161 | REVIEW | ad_92/scope_208 $125 | 0 | ab-test_161: an arm is not randomly assigned/refill/supplemental - causal credit must be withheld |
-| case_162 | PASS | none | 155 | — |
+| case_162 | REVIEW | ad_75/scope_1146 $155 | 0 | ad_75/scope_1146: ad-limit_686 reason carries contract terms - verify: The consideration page uses Learn More and needs the caption to ask how the exact electric; allocation differs from the deterministic plan (agent judgment: creative verdict, exclusion or constraint) |
 | case_164 | REVIEW | ad_01/scope_400 $120 | 0 | free-text rules to verify semantically: latest_signed_replaces ; text_dollars=120 |
 | case_165 | REVIEW | ad_135/scope_1388 $72, ad_136/scope_1389 $53 | 0 | free-text rules to verify semantically: signed_terms_effective ; shared_cap ; test_awaiting_approval ; effective_on=2026-09-29/2026-10-05 ; text_dollars=125/133/125 |
 | case_166 | PASS | ad_179/scope_223 $145 | 0 | — |
@@ -236,7 +236,7 @@ Most common review reasons:
 | case_273 | REVIEW | ad_50/scope_1199 $125 | 0 | free-text rules to verify semantically: reference_extract |
 | case_274 | REVIEW | ad_01/scope_1202 $120 | 0 | free-text rules to verify semantically: reference_extract |
 | case_275 | PASS | ad_76/scope_257 $130 | 25 | — |
-| case_276 | REVIEW | ad_47/scope_1204 $120 | 0 | free-text rules to verify semantically: placement_approval_requirement; allocation differs from the deterministic plan (agent judgment: creative verdict, exclusion or constraint) |
+| case_276 | REVIEW | ad_46/scope_1204 $120 | 0 | free-text rules to verify semantically: placement_approval_requirement; allocation differs from the deterministic plan (agent judgment: creative verdict, exclusion or constraint) |
 | case_277 | REVIEW | ad_139/scope_1207 $130 | 0 | free-text rules to verify semantically: reference_extract |
 | case_281 | REVIEW | ad_136/scope_469 $62 | 63 | free-text rules to verify semantically: account_note ; followup_only_if_settled_zero ; account_note="Recommend a follow-up creative test for ad_135 only if the current cohort has a settled count of ze |
 | case_282 | REVIEW | ad_34/scope_471 $150 | 0 | free-text rules to verify semantically: at_most_one_block ; round_down ; leave_unallocated_if_net_value_not_positive ; per_order_incentive ; settled_historical_rate; net value must come from signed text terms (no outcome_value_usd column) |
@@ -454,7 +454,7 @@ Most common review reasons:
 | case_533 | REVIEW | ad_41/scope_1442 $60, ad_42/scope_1443 $90 | 10 | free-text rules to verify semantically: test_awaiting_approval ; text_dollars=160 |
 | case_534 | REVIEW | ad_131/scope_1331 $120 | 0 | free-text rules to verify semantically: reference_extract |
 | case_535 | REVIEW | ad_63/scope_605 $140 | 0 | free-text rules to verify semantically: require_at_least_N ; N=10 ; text_dollars=140 |
-| case_536 | REVIEW | ad_204/scope_1333 $140 | 0 | ad_204/scope_1333: ad-limit_850 reason carries contract terms - verify: Signed trafficking handoff for both trial variants in this placement. The reminder placeme; ab-test_536: more than one element changed - credit the full ad, not one element; free-text rules to verify semantically: cite_timestamp_go_live ; followup_ab_fixed_elements; allocation differs from the deterministic plan (agent judgmen |
+| case_536 | REVIEW | none | 140 | ab-test_536: more than one element changed - credit the full ad, not one element; free-text rules to verify semantically: cite_timestamp_go_live ; followup_ab_fixed_elements |
 | case_537 | REVIEW | ad_55/scope_996 $65, ad_55/scope_997 $35 | 30 | free-text rules to verify semantically: account_note ; available_room_per_market ; account_note="Use the available room in each approved market where the delivery-level results support it." |
 | case_538 | PASS | ad_23/scope_999 $135 | 0 | — |
 | case_539 | PASS | ad_143/scope_127 $120 | 0 | — |

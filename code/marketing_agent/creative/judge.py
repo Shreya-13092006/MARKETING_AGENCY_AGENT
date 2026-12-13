@@ -11,7 +11,7 @@ from pathlib import Path
 
 from ..agent.model_client import ModelClient, strict_schema
 
-JUDGE_VERSION = "judge-v3"
+JUDGE_VERSION = "judge-v4"
 CTAS = ["Learn More", "Learn more", "Shop Now", "Shop now", "Book Now", "Request a demo", "Install Now", "Sign Up", "Order Now",
         "Get Offer", "Download", "Get Quote", "Apply Now", "Contact Us", "Subscribe", "Watch More", "Get Directions", "Send Message"]
 
@@ -80,10 +80,32 @@ def slim_facts(facts: list[dict], played_ms: int | None) -> list[dict]:
 
 
 class CreativeJudge:
-    def __init__(self, cache_dir: Path, prompts_dir: Path):
+    def __init__(self, cache_dir: Path, prompts_dir: Path, cfg: dict | None = None):
         self.cache = Path(cache_dir) / "verdicts"
         self.prompt_dir = Path(prompts_dir)
         self.prompt = (Path(prompts_dir) / "judge_creative.md").read_text(encoding="utf-8")
+        cj = (cfg or {}).get("creative_judge", {})
+        self.votes = int(cj.get("judge_votes", 1))
+        self.split_model = cj.get("split_model")
+        self.max_out = int(cj.get("judge_max_output_tokens", 4000))
+        self.terra_max_out = int(cj.get("terra_max_output_tokens", 4000))
+
+    def _call(self, key: str, msg: dict, client, model: str, case_id, cascade: bool) -> dict | None:
+        """One cached judge call. None when not cached and no client."""
+        cp = self.cache / f"{key}.json"
+        if cp.exists():
+            return json.loads(cp.read_text(encoding="utf-8"))
+        if client is None:
+            return None
+        if cascade:
+            client.meter.start_cascade(case_id)
+        out, _ = client.json(model, [{"role": "user", "content": [{"type": "input_text", "text": json.dumps(msg, ensure_ascii=False)}]}],
+                             JUDGE_SCHEMA, instructions=self.prompt, case_id=case_id,
+                             purpose="creative_judge_split" if cascade else "creative_judge", cascade=cascade,
+                             max_output_tokens=self.terra_max_out if cascade else self.max_out)
+        cp.parent.mkdir(parents=True, exist_ok=True)
+        cp.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
+        return out
 
     def _key(self, *parts) -> str:
         return hashlib.sha256(json.dumps(parts, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:24]
@@ -108,29 +130,43 @@ class CreativeJudge:
         if any(f is None or f.get("error") for f in facts):
             return {"verdict": "unknown", "reason": "creative facts not extracted for this media", "requirements": pre_rows,
                     "not_checked": [], "method": "missing_facts"}
-        key = self._key(JUDGE_VERSION, prompt_hash(self.prompt), rule, ad["ad_id"], ad.get("ad_copy"), ad.get("cta"),
-                        [(f.get("sha256"), [fr.get("t_ms") for fr in f.get("frames", [])]) for f in facts], played_ms, model)
-        cp = self.cache / f"{key}.json"
-        if cp.exists():
-            out = json.loads(cp.read_text(encoding="utf-8"))
-        elif client is None:
-            return {"verdict": "unknown", "reason": "no model available to judge the visual rule", "requirements": pre_rows,
-                    "not_checked": [], "method": "no_model"}
+        base = (JUDGE_VERSION, prompt_hash(self.prompt), rule, ad["ad_id"], ad.get("ad_copy"), ad.get("cta"),
+                [(f.get("sha256"), [fr.get("t_ms") for fr in f.get("frames", [])]) for f in facts], played_ms)
+        msg = {"placement_rule": rule, "ad_id": ad["ad_id"], "ad_copy": ad.get("ad_copy"), "cta": ad.get("cta"),
+               "media_files": {"images": sum(not str(p).lower().endswith((".mp4", ".mov", ".webm")) for p in media_paths),
+                               "videos": sum(str(p).lower().endswith((".mp4", ".mov", ".webm")) for p in media_paths)},
+               "played_length_ms": played_ms, "already_checked_by_code": [r["clause"] for r in pre_rows],
+               "creative_facts": slim_facts(facts, played_ms)}
+
+        def as_verdict(out, method):
+            rows = pre_rows + [dict(r, method="model") for r in out["clauses"]]
+            for r in rows:
+                if r.get("checkable") == "not_checkable":
+                    r["met"] = "skipped"
+            return finish(rows, out.get("reason", ""), method)
+
+        votes = []
+        for k in range(self.votes):
+            out = self._call(self._key(*base, model, f"vote{k}"), msg, client, model, case_id, cascade=False)
+            if out is None:
+                return {"verdict": "unknown", "reason": "no model available to judge the visual rule", "requirements": pre_rows,
+                        "not_checked": [], "method": "no_model"}
+            votes.append(as_verdict(out, f"model:{model}"))
+        tally = [x["verdict"] for x in votes]
+        if len(set(tally)) == 1 or not self.split_model:
+            v = votes[0]
+            v["decided_by"] = "unanimous" if len(set(tally)) == 1 else "split_no_split_model"
         else:
-            msg = {"placement_rule": rule, "ad_id": ad["ad_id"], "ad_copy": ad.get("ad_copy"), "cta": ad.get("cta"),
-                   "media_files": {"images": sum(not str(p).lower().endswith((".mp4", ".mov", ".webm")) for p in media_paths),
-                                   "videos": sum(str(p).lower().endswith((".mp4", ".mov", ".webm")) for p in media_paths)},
-                   "played_length_ms": played_ms, "already_checked_by_code": [r["clause"] for r in pre_rows],
-                   "creative_facts": slim_facts(facts, played_ms)}
-            out, _ = client.json(model, [{"role": "user", "content": [{"type": "input_text", "text": json.dumps(msg, ensure_ascii=False)}]}],
-                                 JUDGE_SCHEMA, instructions=self.prompt, case_id=case_id, purpose="creative_judge")
-            cp.parent.mkdir(parents=True, exist_ok=True)
-            cp.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
-        rows = pre_rows + [dict(r, method="model") for r in out["clauses"]]
-        for r in rows:
-            if r.get("checkable") == "not_checkable":
-                r["met"] = "skipped"
-        v = finish(rows, out.get("reason", ""), f"model:{model}")
+            # terra judges the same message independently (it is not shown the luna votes)
+            out = self._call(self._key(*base, self.split_model, "split"), msg, client, self.split_model, case_id, cascade=True)
+            if out is None:
+                return {"verdict": "unknown", "reason": f"luna votes split {tally}; no model available for the tie-break",
+                        "requirements": pre_rows, "not_checked": [], "method": "no_model", "luna_votes": tally}
+            v = as_verdict(out, f"model:{self.split_model}")
+            v["decided_by"] = "split_model"
+        v["prompt_version"] = JUDGE_VERSION
+        v["luna_votes"] = tally
+        v["luna_vote_reasons"] = [x["reason"] for x in votes]
         v["rule_core"] = rule
         return v
 
@@ -162,7 +198,7 @@ def label_verdicts(out: dict, ad_ids: list[str], method: str) -> dict[str, dict]
             v = {"yes": "pass", "no": "fail"}.get(own, "unknown")
         else:
             v = "fail" if own != "yes" or out["choice"] in ad_ids else "unknown"
-        res[a] = {"verdict": v, "reason": out.get("reason", ""), "method": method, "choice": out["choice"],
+        res[a] = {"verdict": v, "reason": out.get("reason", ""), "method": method, "choice": out["choice"], "prompt_version": LABEL_VERSION,
                   "requirements": [{"requirement": "matches the placement label", "met": ev.get(a, {}).get("matches_label", "cannot_tell"),
                                     "evidence": ev.get(a, {}).get("evidence", "")}]}
     return res

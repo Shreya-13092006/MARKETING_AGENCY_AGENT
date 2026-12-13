@@ -50,7 +50,7 @@ def cmd_run(a):
     meter = _meter(s, run_dir)
     model = s.cfg["models"]["agent"]          # luna; terra only through the cascade (§6.4)
     facts = CreativeFacts(s.media_dir, s.creative_cache_dir, s.prompts_dir)
-    judge = CreativeJudge(s.creative_cache_dir, s.prompts_dir)
+    judge = CreativeJudge(s.creative_cache_dir, s.prompts_dir, s.cfg)
     client = None
     if use_model:
         from .agent.model_client import ModelClient
@@ -65,7 +65,8 @@ def cmd_run(a):
 
     def one(cid):
         ctx = CaseContext.build(store, cid, s.cfg)
-        apply_creative_verdicts(ctx, facts, judge, client if (use_model and a.judge_creatives) else None, creative_model, creative_model)
+        apply_creative_verdicts(ctx, facts, judge, client if (use_model and a.judge_creatives) else None, creative_model, creative_model,
+                                prefer_export=True)
         if not use_model:
             row = plan_row(ctx); info = {"case_id": cid, "status": "rules_only"}
             _write_rules_trace(run_dir / "traces" / f"{cid}.jsonl", ctx, row)
@@ -136,40 +137,84 @@ def cmd_extract(a):
     store = Store(s.dataset_dir)
     m = s.cfg["models"]["creative"]
     facts = CreativeFacts(s.media_dir, s.creative_cache_dir, s.prompts_dir)
-    judge = CreativeJudge(s.creative_cache_dir, s.prompts_dir)
+    judge = CreativeJudge(s.creative_cache_dir, s.prompts_dir, s.cfg)
     ids = _case_ids(store, a.split, a.cases, a.limit)
-    from .creative.work_plan import build_plan, estimate
+    from .creative.work_plan import build_plan, estimate, mirror_candidates, project
     ads = set(a.ads) if a.ads else None
     wp = build_plan(store, s.cfg, ids, s.media_dir, ads)
     cached = {rel for rel in wp.media if facts.get(rel) is not None}
     est = estimate(wp, s.prompts_dir, s.cfg["prices"][m], cached)
+    pairs = mirror_candidates(wp, store, s.cfg)
+    from .creative.mirror import ad_verdicts, double_passers
+    from .creative.service import exported_verdicts
+    from .creative.work_plan import measured_judge_tokens
+    ex = {}
+    for k, v in exported_verdicts().items():
+        c, rest = k.split("|", 1)
+        ex.setdefault(c, {})[rest] = v
+    n_exp = sum(1 for x, y in pairs if x in ex and y in ex and double_passers(ad_verdicts(ex[x]), ad_verdicts(ex[y])))
+    proj = project(est, s.cfg["prices"], s.cfg, len(pairs), measured_judge_tokens(s.runs_dir), n_exp)
+    limit = float(s.cfg.get("creative_judge", {}).get("stop_if_projected_usd_over", 1e9))
     if a.dry_run:
         _print_work_plan(wp, est, m, s, cached)
+        _print_projection(proj, pairs, limit)
         return 0
+    if proj["expected_usd"] > limit:
+        print(f"STOP: projected ${proj['expected_usd']:.4f} is over ${limit:.2f}; no call made.", file=sys.stderr)
+        return 3
     run_dir = s.runs_dir / ("creative-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
     meter = _meter(s, run_dir)
     meter.case_cap = meter.run_cap           # offline extraction is not a case; the run and lifetime caps still apply
+    if limit < meter.run_cap:                 # the stop limit is also a hard cap on what this run can spend
+        meter.run_cap = meter.case_cap = limit
     from .agent.model_client import ModelClient
     from . import settings as _settings
     from .creative import service as _svc
     _svc.MEDIA_NEEDS.update({rel: {"required": m["required"], "detail": m["detail"]} for rel, m in wp.media.items()})
     print(f"OPENAI_API_KEY source: {_settings.KEY_SOURCE}", file=sys.stderr)
     client = ModelClient(meter, "low", 4000, max_retries=1)
-    verdicts = {}
+    verdicts, ctxs, stopped = {}, {}, False
     for i, cid in enumerate(wp.held_cases, 1):
         ctx = CaseContext.build(store, cid, s.cfg)
         try:
             res = apply_creative_verdicts(ctx, facts, judge, client, m, m, ads=ads)
         except Exception as e:  # noqa: BLE001  stop on the first API error instead of retrying case after case
             print(f"[{i}/{len(wp.held_cases)}] {cid} stopped: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr)
+            stopped = True
             break
         verdicts[cid] = {f"{k[0]}|{k[1]}": v for k, v in res.items()}
+        ctxs[cid] = ctx
         print(f"[{i}/{len(wp.held_cases)}] {cid} {({k: v['verdict'] for k, v in verdicts[cid].items()})} ${meter.run_usd:.4f}",
               file=sys.stderr)
     run_dir.mkdir(parents=True, exist_ok=True)
+    mirror_report = []
+    if not stopped:
+        try:
+            mirror_report = _mirror_pass(s, store, facts, client, ctxs, verdicts, m)
+        except Exception as e:  # noqa: BLE001  a budget stop in the mirror step is a partial run too
+            print(f"mirror step stopped: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr)
+            stopped = True
+    full = not ads and not a.cases and a.split == "scored"
+    if full and (stopped or len(verdicts) != len(wp.held_cases)):
+        # never export a mix: every line that did not finish keeps its previous exported verdict (the export is untouched)
+        done = set(verdicts) if not stopped else set(verdicts)
+        unfinished = sorted({f"{p['case_id']}|{p['ad_id']}|{p['scope_id']}" for p in wp.pairs}
+                            - {f"{c}|{k}" for c in done for k in verdicts[c]},
+                            key=lambda x: (int(x.split("|")[0].split("_")[1]), x))
+        (run_dir / "unfinished_lines.json").write_text(json.dumps(unfinished, indent=1), encoding="utf-8", newline="\n")
+        print(f"PARTIAL RUN: not exported; {len(unfinished)} lines unfinished, the previous export stays in force"
+              + (" (the mirror step did not complete, so no line was exported)" if verdicts and len(verdicts) == len(wp.held_cases) else "")
+              + f": {', '.join(unfinished[:20])}{' …' if len(unfinished) > 20 else ''}", file=sys.stderr)
+    with open(run_dir / "votes.jsonl", "w", encoding="utf-8", newline="\n") as fh:
+        for cid, vs in verdicts.items():
+            for k, v in vs.items():
+                if v.get("luna_votes"):
+                    fh.write(json.dumps({"line": f"{cid}|{k}", "luna_votes": v["luna_votes"], "decided_by": v.get("decided_by"),
+                                         "final": v["verdict"], "luna_reasons": v.get("luna_vote_reasons")}, ensure_ascii=False) + "\n")
+    (run_dir / "mirror.json").write_text(json.dumps(mirror_report, indent=1, ensure_ascii=False), encoding="utf-8", newline="\n")
     (run_dir / "verdicts.json").write_text(json.dumps({"cost": meter.summary(), "verdicts": verdicts}, indent=1, ensure_ascii=False),
                                            encoding="utf-8", newline="\n")
-    if not ads and not a.cases and a.split == "scored" and len(verdicts) == len(wp.held_cases):
+    if full and not stopped and len(verdicts) == len(wp.held_cases):
         from .creative.service import export_verdicts
         flat = {f"{cid}|{k}": v for cid, vs in verdicts.items() for k, v in vs.items()}
         p = export_verdicts(flat, {"run_id": run_dir.name, "model": m, "split": a.split, "held_cases": len(wp.held_cases),
@@ -178,6 +223,48 @@ def cmd_extract(a):
     print(f"judged {len(verdicts)} cases; run cost ${meter.run_usd:.6f}; ledger lifetime ${meter.lifetime_usd:.6f}; "
           f"{run_dir / 'verdicts.json'}")
     return 0
+
+
+def _mirror_pass(s, store, facts, client, ctxs: dict, verdicts: dict, model: str) -> list[dict]:
+    """Mirror pairs among the judged cases; pairs where one ad passes both rules go to the split model."""
+    from .creative.mirror import MirrorJudge, ad_verdicts, apply_mirror, case_signature, double_passers, find_pairs
+    from .creative.service import facts_for_ad
+    cj = s.cfg.get("creative_judge", {})
+    split = cj.get("split_model")
+    sigs = {cid: case_signature(ctxs[cid], verdicts[cid]) for cid in verdicts}
+    mj = MirrorJudge(s.creative_cache_dir, s.prompts_dir, split, int(cj.get("terra_max_output_tokens", 3000))) if split else None
+    report = []
+    for ca, cb in find_pairs(sigs):
+        va, vb = ad_verdicts(verdicts[ca]), ad_verdicts(verdicts[cb])
+        before = {ca: {a: v["verdict"] for a, v in va.items()}, cb: {a: v["verdict"] for a, v in vb.items()}}
+        flagged = double_passers(va, vb)
+        entry = {"pair": [ca, cb], "rules": {ca: sigs[ca]["rule"], cb: sigs[cb]["rule"]}, "label": sigs[ca]["label"],
+                 "before": before, "double_pass": flagged, "sent_to_split_model": False, "changed": []}
+        if flagged and mj is not None:
+            ads = [{"ad": store.ad(a), "facts": facts_for_ad(ctxs[ca], facts, a, client, model), "played_ms": sigs[ca]["ads"][a]}
+                   for a in sorted(sigs[ca]["ads"], key=lambda x: int(x.split("_")[1]))]
+            out = mj.judge(sigs[ca]["rule"], sigs[cb]["rule"], ads, client, ca)
+            if out is not None:
+                out["_model"] = split
+                entry["sent_to_split_model"] = True
+                entry["assessments"] = out["assessments"]
+                entry["changed"] = [f"{ca}|{k}" for k in apply_mirror(out, ca, "A", sigs[ca], verdicts[ca], flagged, (ca, cb))] + \
+                                   [f"{cb}|{k}" for k in apply_mirror(out, cb, "B", sigs[cb], verdicts[cb], flagged, (ca, cb))]
+        entry["after"] = {c: {k.split("|")[0]: v["verdict"] for k, v in verdicts[c].items()} for c in (ca, cb)}
+        report.append(entry)
+        print(f"mirror {ca}/{cb} double_pass={flagged} changed={entry['changed']}", file=sys.stderr)
+    return report
+
+
+def _print_projection(proj: dict, pairs: list, limit: float) -> None:
+    print(f"\nSelf-consistency projection (luna x{proj['votes']} per judgment, splits and mirror pairs to the split model):")
+    for k in proj:
+        if k != "votes":
+            print(f"  {k:26} {proj[k]}")
+    print(f"  mirror pairs: {', '.join(f'{a}/{b}' for a, b in pairs) or 'none'}")
+    print(f"  stop rule: projected (expected) ${proj['expected_usd']:.4f} vs limit ${limit:.2f} -> "
+          f"{'STOP' if proj['expected_usd'] > limit else 'OK to run'}; the run's hard cap is also set to ${limit:.2f}, "
+          f"so the cost meter refuses any call that could take it past that")
 
 
 def _print_work_plan(wp, est, model, s, cached):

@@ -46,5 +46,15 @@ rules:
   r5_flag_multiple: 2.0                     # flag allocations above 2x the pair's past spend
   creative_unknown_blocks_funding: true     # a slot rule that cannot be verified holds money
 
+# Creative judge self-consistency: every model judgment is run judge_votes times on luna; unanimous votes stand,
+# any split goes to split_model (terra, through the cascade cap). Mirror pairs (same ads and played windows,
+# different rules, one ad passing both) also go to split_model with both rules side by side.
+creative_judge:
+  judge_votes: 3
+  split_model: gpt-6.1-terra
+  judge_max_output_tokens: 2000   # observed max 659 (incl. reasoning) over 77 judge calls
+  terra_max_output_tokens: 3000
+  stop_if_projected_usd_over: 0.50
+
 output:
   line_ending: "\n"

@@ -110,14 +110,87 @@ def estimate(wp: WorkPlan, prompts_dir: Path, price: dict, cached: set[str] | No
         tin = estimate_input_tokens(items, describe + json.dumps(FACTS_SCHEMA))
         tot_in += tin; typ_out += TYPICAL_OUT[m["kind"]]; worst_out += FACTS_MAX_OUT
         rows.append((rel, m["kind"], m["frames"], tin))
-    n_judge = 0
+    n_judge, judge_in, n_label = 0, 0, 0
     for jc in wp.judge_calls.values():
         if jc["cta_fail"]:
             continue                                      # decided by the deterministic CTA check, no call
+        if jc.get("label"):
+            n_label += 1
+            continue                                      # label judge: one call per case, not voted
         n_judge += 1
         msg = json.dumps({"placement_rule": jc["rule"], "ad_id": jc["ad_id"]}) + "x" * (3 * FACTS_TOKENS_PER_MEDIA * max(1, len(jc["media"])))
         tin = estimate_input_tokens([{"role": "user", "content": [{"type": "input_text", "text": msg}]}], judge_prompt + json.dumps(JUDGE_SCHEMA))
-        tot_in += tin; typ_out += TYPICAL_OUT["judge"]; worst_out += JUDGE_MAX_OUT
+        tot_in += tin; judge_in += tin; typ_out += TYPICAL_OUT["judge"]; worst_out += JUDGE_MAX_OUT
     return {"facts_calls": len(rows), "judge_calls": n_judge, "input_tokens": tot_in, "typical_output_tokens": typ_out,
             "worst_output_tokens": worst_out, "typical_usd": round(tot_in * pin + typ_out * pout, 4),
-            "worst_usd": round(tot_in * pin + worst_out * pout, 4), "media_rows": rows}
+            "worst_usd": round(tot_in * pin + worst_out * pout, 4), "media_rows": rows,
+            "judge_input_tokens": judge_in, "facts_input_tokens": tot_in - judge_in, "label_calls": n_label,
+            "facts_typical_output_tokens": typ_out - n_judge * TYPICAL_OUT["judge"], "facts_worst_output_tokens": worst_out - n_judge * JUDGE_MAX_OUT}
+
+
+TERRA_TYPICAL_OUT = 1000      # terra reasons longer than luna's ~300 observed; conservative
+MIRROR_TYPICAL_OUT = 1500
+
+
+def mirror_candidates(wp: WorkPlan, store, cfg) -> list[tuple[str, str]]:
+    """Upper bound for the mirror check: every mirror pair among the held cases (whether or not an ad passes both)."""
+    from ..agent.case_context import CaseContext
+    from .mirror import case_signature, find_pairs
+    lines = {}
+    for p in wp.pairs:
+        lines.setdefault(p["case_id"], {})[f"{p['ad_id']}|{p['scope_id']}"] = {}
+    sigs = {cid: case_signature(CaseContext.build(store, cid, cfg), ls) for cid, ls in lines.items()}
+    return find_pairs(sigs)
+
+
+def measured_judge_tokens(runs_dir: Path) -> dict | None:
+    """Average input/output tokens of creative_judge calls in the latest run that made any."""
+    for f in sorted(Path(runs_dir).glob("creative-*/calls.jsonl"), reverse=True):
+        rows = [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines() if l.strip()]
+        rows = [r for r in rows if r.get("purpose") == "creative_judge"]
+        if rows:
+            return {"input": sum(r["input"] for r in rows) / len(rows), "output": sum(r["output"] for r in rows) / len(rows),
+                    "calls": len(rows), "run": f.parent.name}
+    return None
+
+
+def project(est: dict, prices: dict, cfg: dict, n_pairs: int, measured: dict | None = None, n_mirror_expected: int | None = None,
+            split_rate: float = 0.25) -> dict:
+    """Cost of a run with luna votes, terra on splits and mirror pairs sent to terra.
+    expected: measured tokens, `split_rate` of judgments split, mirror pairs forecast from the current verdicts.
+    pessimistic: every judgment splits and every mirror pair goes to terra. worst: what the cost meter reserves."""
+    cj = cfg.get("creative_judge", {})
+    votes, split = int(cj.get("judge_votes", 1)), cj.get("split_model")
+    luna, terra = prices[cfg["models"]["creative"]], prices[split] if split else None
+    li, lo = luna["input"] / 1e6, luna["output"] / 1e6
+    n = est["judge_calls"]
+    jin = measured["input"] * n if measured else est["judge_input_tokens"]
+    if measured:
+        TYPICAL_OUT["judge"] = int(round(measured["output"]))
+    jmax, tmax = int(cj.get("judge_max_output_tokens", 4000)), int(cj.get("terra_max_output_tokens", 4000))
+    facts_typ = est["facts_input_tokens"] * li + est["facts_typical_output_tokens"] * lo
+    facts_worst = est["facts_input_tokens"] * li + est["facts_worst_output_tokens"] * lo
+    luna_typ = votes * (jin * li + n * TYPICAL_OUT["judge"] * lo)
+    luna_worst = votes * (jin * li + n * jmax * lo)
+    out = {"votes": votes, "luna_calls": votes * n, "label_calls_cached_or_single": est.get("label_calls", 0),
+           "tokens_from": f"measured in {measured['run']} ({measured['calls']} judge calls: {measured['input']:.0f} in / "
+                          f"{measured['output']:.0f} out avg)" if measured else "estimate",
+           "facts_usd": round(facts_typ, 4), "luna_votes_usd": round(luna_typ, 4)}
+    if terra:
+        ti, to = terra["input"] / 1e6, terra["output"] / 1e6
+        per_in = jin / max(n, 1)
+        out["terra_if_all_split_usd"] = round(jin * ti + n * TERRA_TYPICAL_OUT * to, 4)
+        out[f"terra_if_{int(split_rate * 100)}pct_split_usd"] = round(split_rate * out["terra_if_all_split_usd"], 4)
+        per_pair = 2.2 * per_in * ti + MIRROR_TYPICAL_OUT * to
+        n_exp = n_pairs if n_mirror_expected is None else n_mirror_expected
+        out["mirror_pairs"], out["mirror_pairs_expected"] = n_pairs, n_exp
+        out["mirror_usd_expected"] = round(n_exp * per_pair, 4)
+        out["mirror_usd_all_pairs"] = round(n_pairs * per_pair, 4)
+        out["expected_usd"] = round(facts_typ + luna_typ + out[f"terra_if_{int(split_rate * 100)}pct_split_usd"] + out["mirror_usd_expected"], 4)
+        out["pessimistic_usd"] = round(facts_typ + luna_typ + out["terra_if_all_split_usd"] + out["mirror_usd_all_pairs"], 4)
+        out["worst_reserved_usd"] = round(facts_worst + luna_worst + jin * ti + n * tmax * to
+                                          + n_pairs * (2.2 * per_in * ti + tmax * to), 4)
+    else:
+        out["expected_usd"] = out["pessimistic_usd"] = round(facts_typ + luna_typ, 4)
+        out["worst_reserved_usd"] = round(facts_worst + luna_worst, 4)
+    return out

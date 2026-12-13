@@ -76,20 +76,62 @@ NO_RESULT = {"no_model", "missing_facts"}
 _exported: dict | None = None
 
 
-def exported_verdicts() -> dict:
+def current_version(v: dict) -> str | None:
+    """The prompt version that would produce this kind of verdict today (None for code checks: no prompt)."""
+    from .judge import JUDGE_VERSION, LABEL_VERSION
+    from .mirror import MIRROR_VERSION
+    m = v.get("method", "")
+    if m.startswith("exported:"):
+        m = m.split(":", 1)[1]
+    if m.startswith("code"):
+        return None
+    if m.startswith("mirror"):
+        return MIRROR_VERSION
+    if "choice" in v:
+        return LABEL_VERSION
+    return JUDGE_VERSION
+
+
+def _vnum(s: str | None) -> int:
+    import re
+    m = re.search(r"-v(\d+)$", s or "")
+    return int(m.group(1)) if m else -1
+
+
+def stale_entries(verdicts: dict) -> list[tuple[str, str | None, str]]:
+    """Export entries made by an older (or unrecorded) prompt version than the current code uses."""
+    out = []
+    for k, v in verdicts.items():
+        cur = current_version(v)
+        if cur is not None and _vnum(v.get("prompt_version")) < _vnum(cur):
+            out.append((k, v.get("prompt_version"), cur))
+    return out
+
+
+def exported_verdicts(warn: bool = True) -> dict:
     """Final verdicts exported after the paid run (code/evaluation/creative_verdicts.json), keyed 'case|ad|scope'.
-    Used only when the local creative cache cannot answer, so a rules-only run reproduces without it."""
+    The run path treats them as authoritative, so it warns once if any entry comes from an older prompt version
+    than the current judge: a stale export must not quietly override newer verdicts."""
     global _exported
     if _exported is None:
         import json
+        import sys
         _exported = json.loads(EXPORT_PATH.read_text(encoding="utf-8"))["verdicts"] if EXPORT_PATH.exists() else {}
+        stale = stale_entries(_exported)
+        if stale and warn:
+            ex = ", ".join(f"{k} ({have or 'no version'} < {cur})" for k, have, cur in stale[:5])
+            print(f"WARNING: {len(stale)} of {len(_exported)} entries in {EXPORT_PATH.name} come from an older prompt version "
+                  f"than the current code and still override the cache: {ex}{' …' if len(stale) > 5 else ''}. "
+                  f"Re-run extract-creatives to refresh them.", file=sys.stderr)
     return _exported
 
 
 def export_verdicts(results: dict[str, dict], meta: dict, path: Path = EXPORT_PATH) -> Path:
     """results: {'case|ad|scope': verdict dict} -> the committed export (sorted, LF)."""
     import json
-    keep = ("verdict", "reason", "method", "rule_core", "requirements", "not_checked", "choice")
+    keep = ("verdict", "reason", "method", "prompt_version", "rule_core", "requirements", "not_checked", "choice",
+            "luna_votes", "decided_by", "mirror")
+    results = {k: dict(v, prompt_version=v.get("prompt_version") or current_version(v) or "code") for k, v in results.items()}
     out = {"meta": meta, "verdicts": {k: {f: v[f] for f in keep if f in v}
                                       for k, v in sorted(results.items(), key=lambda kv: (int(kv[0].split("|")[0].split("_")[1]), kv[0]))}}
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -97,8 +139,10 @@ def export_verdicts(results: dict[str, dict], meta: dict, path: Path = EXPORT_PA
     return path
 
 
-def _settle(ctx: CaseContext, c, v: dict, results: dict) -> None:
-    if v.get("method") in NO_RESULT:
+def _settle(ctx: CaseContext, c, v: dict, results: dict, prefer_export: bool = False) -> None:
+    """prefer_export (the run path): the committed export is authoritative, because it carries the cross-case
+    mirror-pair decisions that a per-line cache lookup cannot reproduce. extract-creatives computes fresh."""
+    if prefer_export or v.get("method") in NO_RESULT:
         e = exported_verdicts().get(f"{ctx.req['case_id']}|{c.m.ad_id}|{c.m.scope_id}")
         if e:
             v = dict(e, method=f"exported:{e.get('method')}")
@@ -109,7 +153,7 @@ def _settle(ctx: CaseContext, c, v: dict, results: dict) -> None:
 
 def apply_creative_verdicts(ctx: CaseContext, facts: CreativeFacts, judge: CreativeJudge, client=None,
                             facts_model: str = "gpt-6-luna", judge_model: str = "gpt-6-luna", ads: set | None = None,
-                            label_judge=None) -> dict:
+                            label_judge=None, prefer_export: bool = False) -> dict:
     """Judge every candidate that carries a content rule. Returns {(ad, scope): verdict dict}.
 
     Label rules (question text) are judged once per case for all candidate ads together, so at most one passes.
@@ -138,7 +182,7 @@ def apply_creative_verdicts(ctx: CaseContext, facts: CreativeFacts, judge: Creat
         else:
             vs = label_judge.judge(ctx.params.placement_requirement, group, client, judge_model, ctx.req["case_id"])
             for c in label:
-                _settle(ctx, c, vs[c.m.ad_id], results)
+                _settle(ctx, c, vs[c.m.ad_id], results, prefer_export)
     for c in single:
         if ads is not None and c.m.ad_id not in ads:
             continue
@@ -146,6 +190,6 @@ def apply_creative_verdicts(ctx: CaseContext, facts: CreativeFacts, judge: Creat
         fl = facts_for_ad(ctx, facts, c.m.ad_id, client, facts_model)
         v = judge.judge(c.creative_rule, ad, fl, played_window(ctx, *c.key), client, judge_model, ctx.req["case_id"],
                         media_paths=ctx.store.media_paths(c.m.ad_id))
-        _settle(ctx, c, v, results)
+        _settle(ctx, c, v, results, prefer_export)
     ctx.recompute()
     return results
