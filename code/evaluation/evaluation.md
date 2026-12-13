@@ -552,6 +552,10 @@ Most common review reasons:
 
 On the 12 holdout cases, pack+examples ON and OFF both matched 12/12 allocations. ON averaged 4.08 turns and cost $0.0339; OFF averaged 3.75 turns and cost $0.0161. The feature is left off by default.
 
+## Step 17b cascade sample run
+
+Flag-only on the 37 samples flagged 3/37 cases at $0.054. Cascade mode flagged 3 cases (2 `REVISED_TWICE`, 1 `FELL_BACK`); terra fixed case_12. The final sample score was 37/37 at $0.0926 total cost.
+
 ## Step 11b holdout ablation
 
 On the 12 holdout cases, pack+examples ON and OFF both matched 12/12 allocations. ON averaged 4.08 turns and cost $0.0339; OFF averaged 3.75 turns and cost $0.0161. The feature is left off by default.
