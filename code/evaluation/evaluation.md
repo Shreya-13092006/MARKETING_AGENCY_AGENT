@@ -1,4 +1,4 @@
-# Evaluation
+﻿# Evaluation
 
 Generated 2026-12-13T06:02:03+00:00 for `output.csv` (run `final-rules-votes`).
 
@@ -546,3 +546,12 @@ Most common review reasons:
 | case_641 | PASS | ad_190/scope_1460 $120 | 0 | — |
 | case_642 | REVIEW | ad_191/scope_1462 $140 | 0 | ad_191/scope_1462: secondary taken from the request's worst-case audit text - verify the bound; metric ad_191/scope_1462: secondary value from the request's worst-case audit text; free-text rules to verify semantically: worst_case_rate |
 | case_643 | REVIEW | ad_107/scope_1464 $140 | 0 | metric ad_191/scope_1464: secondary value from the request's worst-case audit text; free-text rules to verify semantically: worst_case_rate |
+
+
+## Step 11b holdout ablation
+
+On the 12 holdout cases, pack+examples ON and OFF both matched 12/12 allocations. ON averaged 4.08 turns and cost $0.0339; OFF averaged 3.75 turns and cost $0.0161. The feature is left off by default.
+
+## Step 11b holdout ablation
+
+On the 12 holdout cases, pack+examples ON and OFF both matched 12/12 allocations. ON averaged 4.08 turns and cost $0.0339; OFF averaged 3.75 turns and cost $0.0161. The feature is left off by default.
