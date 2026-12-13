@@ -23,6 +23,10 @@ REPO = Path(__file__).resolve().parents[1]
 OUT = REPO / "agent-trace"
 HOME = Path(os.environ.get("USERPROFILE") or Path.home())
 KEY = re.compile(r"sk-[A-Za-z0-9_-]{20,}")
+# Other Claude Code project folders (sessions started outside the checkout): copy a session only if its text
+# mentions one of these markers. The memory/ folder is never copied.
+EXTRA_CLAUDE_PROJECTS = ["C--Users-shoer"]
+MARKERS = ("hackerrank-orchestrate", "marketing_agent")
 
 
 def emails() -> list[str]:
@@ -41,7 +45,32 @@ def claude_project_dir() -> Path:
 def claude_files(proj: Path) -> list[Path]:
     if not proj.is_dir():
         return []
-    return sorted(set(proj.glob("*.jsonl")) | set(proj.glob("*/subagents/**/*.jsonl")))
+    files = set(proj.glob("*.jsonl")) | set(proj.glob("*/subagents/**/*.jsonl"))
+    return sorted(f for f in files if "memory" not in f.relative_to(proj).parts)
+
+
+def mentions_repo(f: Path) -> bool:
+    with open(f, encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            if any(m in line for m in MARKERS):
+                return True
+    return False
+
+
+def extra_claude_files() -> tuple[list[tuple[Path, Path]], int]:
+    """(file, base) pairs from EXTRA_CLAUDE_PROJECTS whose session mentions the repo, with the session's subagent
+    files. Returns the pairs and the number of matching sessions."""
+    out, sessions = [], 0
+    for name in EXTRA_CLAUDE_PROJECTS:
+        proj = HOME / ".claude" / "projects" / name
+        if not proj.is_dir() or proj == claude_project_dir():
+            continue
+        for s in sorted(proj.glob("*.jsonl")):
+            if mentions_repo(s):
+                sessions += 1
+                out.append((s, proj.parent))
+                out += [(f, proj.parent) for f in sorted((proj / s.stem).glob("subagents/**/*.jsonl"))]
+    return out, sessions
 
 
 def norm(p: str) -> str:
@@ -72,14 +101,16 @@ def codex_files() -> list[Path]:
     return out
 
 
-def stage(files: list[Path], base: Path, dest: Path, mails: list[str]) -> tuple[int, int, int, int]:
-    """Fresh copy of files under dest (relative to base), redacted. -> (files, keys, emails, invalid json lines)"""
+def stage(files: list, base: Path | None, dest: Path, mails: list[str]) -> tuple[int, int, int, int]:
+    """Fresh copy of files under dest, redacted. files: paths (relative to base) or (path, base) pairs.
+    -> (files, keys, emails, invalid json lines)"""
+    files = [f if isinstance(f, tuple) else (f, base) for f in files]
     if dest.exists():
         shutil.rmtree(dest)
     dest.mkdir(parents=True)
     pats = [re.compile(re.escape(m), re.I) for m in mails]
     nk = ne = bad = 0
-    for f in files:
+    for f, fbase in files:
         text = f.read_text(encoding="utf-8", errors="replace")
         text, k = KEY.subn("sk-REDACTED", text)
         nk += k
@@ -92,7 +123,7 @@ def stage(files: list[Path], base: Path, dest: Path, mails: list[str]) -> tuple[
                     json.loads(line)
                 except json.JSONDecodeError:
                     bad += 1
-        target = dest / f.relative_to(base)
+        target = dest / f.relative_to(fbase)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8", newline="")
         assert not KEY.search(target.read_text(encoding="utf-8")), "a key survived redaction"
@@ -102,13 +133,17 @@ def stage(files: list[Path], base: Path, dest: Path, mails: list[str]) -> tuple[
 def main() -> int:
     mails = emails()
     proj = claude_project_dir()
-    c = stage(claude_files(proj), proj, OUT / "claude-code", mails)
+    extra, n_extra = extra_claude_files()
+    # this repo's own project folder at the top of claude-code/; other project folders keep their folder name
+    c = stage([(f, proj) for f in claude_files(proj)] + extra, None, OUT / "claude-code", mails)
     cx = codex_files()
     x = stage(cx, HOME / ".codex" / "sessions", OUT / "codex", mails) if cx else (0, 0, 0, 0)
     if not cx and (OUT / "codex").exists():
         shutil.rmtree(OUT / "codex")
     print(f"claude-code: {c[0]} files; {c[1]} keys redacted; {c[2]} emails redacted; {c[3]} invalid JSON lines")
     print(f"codex:       {x[0]} files; {x[1]} keys redacted; {x[2]} emails redacted; {x[3]} invalid JSON lines")
+    print(f"extra Claude Code sessions matched ({', '.join(EXTRA_CLAUDE_PROJECTS)}, markers {', '.join(MARKERS)}): "
+          f"{n_extra} sessions, {len(extra)} files")
     print(f"emails configured for redaction: {len(mails)}")
     if not mails:
         print("warning: no email configured (scripts/redact_emails.local or TRACE_REDACT_EMAILS)", file=sys.stderr)
