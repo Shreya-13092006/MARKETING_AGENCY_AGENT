@@ -556,6 +556,10 @@ On the 12 holdout cases, pack+examples ON and OFF both matched 12/12 allocations
 
 Flag-only on the 37 samples flagged 3/37 cases at $0.054. Cascade mode flagged 3 cases (2 `REVISED_TWICE`, 1 `FELL_BACK`); terra fixed case_12. The final sample score was 37/37 at $0.0926 total cost.
 
+## Creative verdict count reconciliation
+
+`creative_verdicts.json` contains 128 verdicts keyed by 128 unique `case|ad|scope` pairs; no verdict key is duplicated. The earlier 126-pair count does not match the export and no separate 126-pair inventory is checked in. The `label-v2` entries cover 18 cases. Four cases have `choice: none` and both ad verdicts fail: case_61, case_257, case_572, and case_595. The earlier count of five was incorrect; no case verdict is missing from the export.
+
 ## Step 11b holdout ablation
 
 On the 12 holdout cases, pack+examples ON and OFF both matched 12/12 allocations. ON averaged 4.08 turns and cost $0.0339; OFF averaged 3.75 turns and cost $0.0161. The feature is left off by default.
