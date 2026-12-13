@@ -31,6 +31,25 @@ def num(x):
     return int(x) if x == int(x) else x
 
 
+def creative_rationale_for_candidate(ad_id: str, verdict: str, rule: str, note: dict) -> str:
+    if verdict == "fail":
+        reason = note.get("reason") or "the visible creative breaks a placement requirement"
+        return f"Held: {ad_id} fails the creative rule because {reason}."
+    rule = re.sub(r"\s+", " ", (rule or "the placement requirement")).strip().rstrip(" .")
+    return f"held: insufficient evidence that {rule} (ad {ad_id})."
+
+
+def append_creative_rationale(row: dict, notes: list[str], case_notes: list[str] | None = None) -> dict:
+    """Add wording only; preserve every allocation and numeric output field exactly."""
+    out = dict(row)
+    rationale = out.get("rationale", "")
+    for note in [*notes, *(case_notes or [])]:
+        if note not in rationale:
+            rationale = f"{rationale} {note}".strip()
+    out["rationale"] = rationale
+    return out
+
+
 @dataclass
 class CaseContext:
     store: Store
@@ -332,6 +351,22 @@ class CaseContext:
         return out
 
     # ------------------------------------------------------------------ rationale (template)
+    def creative_rationale_notes(self) -> list[str]:
+        return [creative_rationale_for_candidate(c.m.ad_id, c.creative_verdict, c.creative_rule,
+                                                 self.creative_notes.get(c.key, {}))
+                for c in self.cands if c.creative_verdict in ("fail", "unknown")]
+
+    def creative_case_unknown_notes(self) -> list[str]:
+        creative = [c for c in self.cands if c.creative_rule]
+        if not creative or any(c.creative_verdict == "pass" for c in creative):
+            return []
+        unknown = [c for c in creative if c.creative_verdict == "unknown"]
+        if not unknown:
+            return []
+        rules = sorted({re.sub(r"\s+", " ", (c.creative_rule or "the placement requirement")).strip().rstrip(" .")
+                        for c in unknown})
+        return [f"held: insufficient evidence; no ad could be confirmed to meet {rule}." for rule in rules]
+
     def template_rationale(self) -> str:
         req, a = self.req, self.allocation
         s = []
@@ -346,6 +381,8 @@ class CaseContext:
         for c in self.cands:
             if not c.fundable and c.m.eligible:
                 for r in c.reasons:
+                    if r in ("SLOT_RULE_FAIL", "SLOT_RULE_UNKNOWN"):
+                        continue
                     held.setdefault(r, []).append(c.m.ad_id)
         if held:
             words = {"PENDING_PRIMARY": "outcomes pending", "PENDING_SECONDARY": "secondary pending", "FAILS_LIMIT": "fails the limit",
@@ -355,6 +392,8 @@ class CaseContext:
                      "FAILS_BASE_GUARDRAIL": "fails the base guardrail", "BASE_EVENTS_NOT_ZERO": "non-zero misroutes",
                      "VALUE_UNAVAILABLE": "no signed value", "NONPOSITIVE_NET_VALUE": "non-positive net value"}
             s.append("Held: " + "; ".join(f"{', '.join(sorted(set(v)))} ({words.get(k, k)})" for k, v in held.items()) + ".")
+        s.extend(self.creative_rationale_notes())
+        s.extend(self.creative_case_unknown_notes())
         if a.unallocated > 0:
             s.append(f"${num(a.unallocated)} stays unallocated until a pending result settles or more cap room is signed.")
         return " ".join(s)

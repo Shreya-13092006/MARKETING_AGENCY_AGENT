@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .agent.case_context import CaseContext
+from .agent.case_context import CaseContext, append_creative_rationale
 from .agent.cost_meter import CostMeter
 from .agent.cost_meter import LedgerWriteError
 from .agent.rules_only_planner import plan_row
@@ -118,6 +118,7 @@ def cmd_run(a):
             row = plan_row(ctx)
             info["status"] = info["status"] + "+fallback"
         info["usd"] = round(meter.by_case.get(cid, 0.0), 5)
+        row = append_creative_rationale(row, ctx.creative_rationale_notes(), ctx.creative_case_unknown_notes())
         return row, info
 
     rows, infos = {}, []
