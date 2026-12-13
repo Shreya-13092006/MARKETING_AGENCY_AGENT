@@ -106,7 +106,7 @@ def media_check(rule: str, media_paths: list[str], played_ms: int | None) -> tup
         else:
             ok = played_ms <= lim
             row(f"played length fits the {lim} ms slot", "yes" if ok else "no",
-                f"last reported segment ends at {played_ms} ms (video_segment_metrics)", "SLOT_SECONDS", SLOT_SECONDS)
+                f"served window from first start to last end spans {played_ms} ms (video_segment_metrics)", "SLOT_SECONDS", SLOT_SECONDS)
             if not ok:
                 return "fail", rows
     return None, rows

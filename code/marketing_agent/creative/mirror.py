@@ -19,6 +19,7 @@ from .judge import prompt_hash, slim_facts
 
 MIRROR_VERSION = "mirror-v2"
 MEET = {"yes": "pass", "no": "fail", "cannot_tell": "unknown"}
+PLACEMENT_LABEL_PREFIX = "Placement approval requires the shipped creative to use"
 
 
 def mirror_schema(ad_ids: list[str]) -> dict:
@@ -44,7 +45,7 @@ def case_signature(ctx, lines: dict) -> dict:
         ads[c.m.ad_id] = played_window(ctx, *c.key)
         if is_label_rule(ctx, c):
             label = True
-            rules.add(ctx.params.placement_requirement)
+            rules.add(f"{PLACEMENT_LABEL_PREFIX} {ctx.params.placement_requirement}")
         else:
             rules.add(rule_core(c.creative_rule))
     return {"ads": ads, "rule": " / ".join(sorted(rules)), "label": label}
@@ -68,6 +69,31 @@ def double_passers(va: dict, vb: dict) -> list[str]:
                   and not va[a]["method"].startswith("code") and not vb[a]["method"].startswith("code"))
 
 
+def no_pass_label_sides(sig_a: dict, sig_b: dict, va: dict, vb: dict) -> list[str]:
+    """Return only the side with no passing ad when its opposite placement-label mirror has one."""
+    if not sig_a.get("label") or not sig_b.get("label"):
+        return []
+    prefix = PLACEMENT_LABEL_PREFIX.casefold()
+    rule_a = str(sig_a.get("rule") or "").strip()
+    rule_b = str(sig_b.get("rule") or "").strip()
+    if not rule_a.casefold().startswith(prefix) or not rule_b.casefold().startswith(prefix):
+        return []
+    if rule_a.casefold() == rule_b.casefold():
+        return []
+    ads_a, ads_b = sig_a.get("ads") or {}, sig_b.get("ads") or {}
+    if not ads_a or set(ads_a) != set(ads_b):
+        return []
+    a_passes = any(v.get("verdict") == "pass" for v in va.values())
+    b_passes = any(v.get("verdict") == "pass" for v in vb.values())
+    if a_passes == b_passes:
+        return []
+    return ["A"] if not a_passes else ["B"]
+
+
+def should_rejudge_no_pass_label_pair(sig_a: dict, sig_b: dict, va: dict, vb: dict) -> bool:
+    return bool(no_pass_label_sides(sig_a, sig_b, va, vb))
+
+
 class MirrorJudge:
     def __init__(self, cache_dir: Path, prompts_dir: Path, model: str, max_out: int = 3000):
         self.cache = Path(cache_dir) / "verdicts"
@@ -89,7 +115,10 @@ class MirrorJudge:
         client.meter.start_cascade(case_id)
         msg = {"rule_A": rule_a, "rule_B": rule_b,
                "ads": [{"ad_id": x["ad"]["ad_id"], "ad_copy": x["ad"].get("ad_copy"), "cta": x["ad"].get("cta"),
-                        "played_length_ms": x["played_ms"], "creative_facts": slim_facts(x["facts"], x["played_ms"])} for x in ads]}
+                        "played_window_ms": list(x["played_ms"]) if isinstance(x["played_ms"], (tuple, list)) else None,
+                        "played_length_ms": (x["played_ms"][1] - x["played_ms"][0]
+                                             if isinstance(x["played_ms"], (tuple, list)) else x["played_ms"]),
+                        "creative_facts": slim_facts(x["facts"], x["played_ms"])} for x in ads]}
         out, _ = client.json(self.model, [{"role": "user", "content": [{"type": "input_text", "text": json.dumps(msg, ensure_ascii=False)}]}],
                              mirror_schema(ids), instructions=self.prompt, case_id=case_id, purpose="creative_mirror",
                              cascade=True, max_output_tokens=self.max_out)

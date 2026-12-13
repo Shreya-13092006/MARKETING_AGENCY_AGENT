@@ -1,4 +1,4 @@
-"""Offline creative fact extraction (vision model), cached by file sha256 + prompt version.
+"""Offline creative fact extraction (vision model), cached by file hash and served video window.
 
 Facts are descriptive only (what is visible / readable at which timestamp). Judging a placement rule
 against them is a separate step (judge.py) so a cache hit never hides a rule."""
@@ -52,47 +52,73 @@ class CreativeFacts:
         self.prompt = (Path(prompts_dir) / "describe_creative.md").read_text(encoding="utf-8")
         self.prompt_sha = hashlib.sha256(self.prompt.encode("utf-8")).hexdigest()[:12]
 
-    def cache_path(self, rel: str) -> Path:
-        return self.cache / f"{sha256(self.root / rel)[:24]}_{PROMPT_VERSION}_{self.prompt_sha}.json"
+    @staticmethod
+    def is_video(rel: str) -> bool:
+        return Path(rel).suffix.lower() in (".mp4", ".mov", ".webm")
 
     @staticmethod
-    def covers(facts: dict | None, required_ts: list[int] | None, detail: str = "low") -> bool:
+    def window_key(rel: str, window: tuple[int, int] | None = None) -> str:
+        if window is None or not CreativeFacts.is_video(rel):
+            return rel
+        return f"{rel}|{int(window[0])}:{int(window[1])}"
+
+    def cache_path(self, rel: str, window: tuple[int, int] | None = None) -> Path:
+        key = f"{sha256(self.root / rel)[:24]}_{PROMPT_VERSION}_{self.prompt_sha}"
+        if window is not None and self.is_video(rel):
+            key += f"_{int(window[0])}_{int(window[1])}"
+        return self.cache / f"{key}.json"
+
+    @staticmethod
+    def covers(facts: dict | None, required_ts: list[int] | None, detail: str = "low",
+               window: tuple[int, int] | None = None) -> bool:
         """Cached facts are reusable only if they were asked for every required frame and at the needed detail."""
         if facts is None or facts.get("error"):
             return False
         if facts.get("kind") != "video":
             return True
+        if window is not None and facts.get("served_window_ms") != [int(window[0]), int(window[1])]:
+            return False
         if detail == "high" and facts.get("frame_detail") != "high":
             return False
         have = set(facts.get("requested_timestamps_ms") or [])
         dur = facts.get("duration_ms") or 0
+        if window is not None:
+            start, end = window
+            if any(r < start or r > end for r in (required_ts or [])):
+                return False
+            return all(min(max(r, start), min(end, max(dur - 1, 0))) in have for r in (required_ts or []))
         return all(min(max(r, 0), max(dur - 1, 0)) in have for r in (required_ts or []))
 
-    def get(self, rel: str) -> dict | None:
+    def get(self, rel: str, window: tuple[int, int] | None = None) -> dict | None:
         p = self.root / rel
         if not p.exists():
             return {"media_path": rel, "error": "file missing"}
-        cp = self.cache_path(rel)
+        cp = self.cache_path(rel, window)
         return json.loads(cp.read_text(encoding="utf-8")) if cp.exists() else None
 
-    def _video_content(self, p: Path, duration_ms: int, ts: list[int], detail: str) -> tuple[list, list[int], list[int]]:
+    def _video_content(self, p: Path, duration_ms: int, ts: list[int], detail: str,
+                       window: tuple[int, int] | None = None) -> tuple[list, list[int], list[int]]:
         """-> (content, requested ts actually decoded, decoded ts). Frames are labelled with the decoded time."""
-        content = [{"type": "input_text", "text": f"Video, {duration_ms} ms long. Frames follow, each preceded by its timestamp."}]
+        window_note = f" Served window: {window[0]}–{window[1]} ms; describe only this window." if window else ""
+        content = [{"type": "input_text", "text": f"Video, {duration_ms} ms long.{window_note} Frames follow, each preceded by its timestamp."}]
         asked, decoded = [], []
         for t in ts:
             r = VF.frame_jpeg(p, t)
             if r is None or r[1] in decoded:      # past the last frame, or the same frame twice
                 continue
             jpeg, dec = r
+            if window is not None and not (window[0] <= dec <= window[1]):
+                continue
             asked.append(t); decoded.append(dec)
             content.append({"type": "input_text", "text": f"t_ms={dec}"})
             content.append({"type": "input_image", "image_url": VF.data_url(jpeg), "detail": detail})
         return content, asked, decoded
 
     def extract(self, rel: str, client: ModelClient, model: str, boundaries: list[int] | None = None, force=False,
-                required_ts: list[int] | None = None, detail: str = "low") -> dict:
-        hit = None if force else self.get(rel)
-        if self.covers(hit, required_ts, detail):
+                required_ts: list[int] | None = None, detail: str = "low",
+                window: tuple[int, int] | None = None) -> dict:
+        hit = None if force else self.get(rel, window)
+        if self.covers(hit, required_ts, detail, window):
             return hit
         from ..agent.model_client import OutputCutOff
         p = self.root / rel
@@ -103,7 +129,12 @@ class CreativeFacts:
         if p.suffix.lower() in (".mp4", ".mov", ".webm"):
             probed = VF.probe(p)                       # duration_ms, width, height, has_audio
             local["kind"] = "video"
-            ts = VF.pick_timestamps(probed["duration_ms"], boundaries or [], required=required_ts)
+            if window is not None:
+                local["served_window_ms"] = [int(window[0]), int(window[1])]
+                ts = VF.pick_window_timestamps(window[0], window[1], probed.get("frame_duration_ms", 40))
+                ts = sorted(set(ts) | {int(t) for t in (required_ts or []) if window[0] <= t <= window[1]})
+            else:
+                ts = VF.pick_timestamps(probed["duration_ms"], boundaries or [], required=required_ts)
             attempts = [ts, thin(ts, required_ts or [], 8)]
         else:
             from PIL import Image
@@ -118,7 +149,7 @@ class CreativeFacts:
                            {"type": "input_image", "image_url": VF.data_url(VF.image_jpeg(p)), "detail": "high"}]
                 decoded = [0]
             else:
-                content, asked, decoded = self._video_content(p, probed["duration_ms"], ts_try, detail)
+                content, asked, decoded = self._video_content(p, probed["duration_ms"], ts_try, detail, window)
                 ffmpeg = {"requested_timestamps_ms": asked, "frame_timestamps_ms": decoded, "frame_detail": detail,
                           "required_timestamps_ms": sorted(required_ts or [])}
             try:
@@ -136,6 +167,6 @@ class CreativeFacts:
         facts.update(local); facts.update(probed); facts.update(pil); facts.update(ffmpeg)
         facts["provenance"] = {"model": model_keys, "ffprobe": list(probed), "ffmpeg": list(ffmpeg), "pil": list(pil),
                                "local": list(local), "dropped_stray_frames_t_ms": stray, "retry": retried}
-        cp = self.cache_path(rel); cp.parent.mkdir(parents=True, exist_ok=True)
+        cp = self.cache_path(rel, window); cp.parent.mkdir(parents=True, exist_ok=True)
         cp.write_text(json.dumps(facts, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
         return facts

@@ -11,7 +11,7 @@ from marketing_agent.agent.case_context import (CaseContext, append_creative_rat
 
 
 def test_fail_rationale_names_broken_rule_evidence():
-    text = creative_rationale_for_candidate("ad_71", "fail", "Panchvati storefront", 
+    text = creative_rationale_for_candidate("ad_71", "fail", "Panchvati storefront",
         {"reason": "the image address identifies Sambhajinagar, not Panchvati"})
     assert "ad_71 fails the creative rule" in text
     assert "image address identifies Sambhajinagar" in text

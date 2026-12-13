@@ -6,7 +6,8 @@ CODE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CODE))
 
 from marketing_agent.creative.judge import CreativeJudge  # noqa: E402
-from marketing_agent.creative.mirror import apply_mirror, double_passers, find_pairs  # noqa: E402
+from marketing_agent.creative.mirror import (apply_mirror, double_passers, find_pairs,
+    no_pass_label_sides, should_rejudge_no_pass_label_pair)  # noqa: E402
 
 CFG = {"creative_judge": {"judge_votes": 3, "split_model": "gpt-6.1-terra"}}
 AD = {"ad_id": "ad_1", "ad_copy": "Galaxy Z Fold8 with Quick Share", "cta": "Shop Now"}
@@ -63,6 +64,30 @@ def test_find_pairs_and_double_pass():
     assert double_passers({"ad_1": dict(p, method="code:media")}, {"ad_1": p}) == []
 
 
+def test_placement_label_mirror_rejudges_only_side_without_passing_ad():
+    prefix = "Placement approval requires the shipped creative to use"
+    a = {"ads": {"ad_1": 4000, "ad_2": 4000}, "rule": f"{prefix} theme A", "label": True}
+    b = {"ads": {"ad_1": 4000, "ad_2": 4000}, "rule": f"{prefix} theme B", "label": True}
+    fails = {"ad_1": {"verdict": "fail"}, "ad_2": {"verdict": "fail"}}
+    assert not should_rejudge_no_pass_label_pair(a, b, fails, fails)
+    one_pass = {"ad_1": {"verdict": "pass"}, "ad_2": {"verdict": "fail"}}
+    assert no_pass_label_sides(a, b, fails, one_pass) == ["A"]
+    assert no_pass_label_sides(a, b, one_pass, fails) == ["B"]
+    assert no_pass_label_sides(dict(a, label=False), b, fails, one_pass) == []
+    assert no_pass_label_sides(dict(a, rule="other label"), b, fails, one_pass) == []
+    assert no_pass_label_sides(a, dict(b, ads={"ad_1": 4000, "ad_3": 4000}), fails, one_pass) == []
+    assert no_pass_label_sides(dict(a, rule=f"  {prefix.upper()} theme A  "), b, fails, one_pass) == ["A"]
+
+
+def test_case61_is_only_rejudged_against_passing_case257():
+    prefix = "Placement approval requires the shipped creative to use"
+    sig61 = {"ads": {"ad_63": None, "ad_64": None}, "rule": f"{prefix} football-season first-app-session explainer", "label": True}
+    sig257 = {"ads": {"ad_63": None, "ad_64": None}, "rule": f"{prefix} Battle Royale first-session explainer", "label": True}
+    none_pass = {"ad_63": {"verdict": "fail"}, "ad_64": {"verdict": "fail"}}
+    one_pass = {"ad_63": {"verdict": "pass"}, "ad_64": {"verdict": "fail"}}
+    assert no_pass_label_sides(sig61, sig257, none_pass, one_pass) == ["A"]
+
+
 def test_apply_mirror_ad_limits_and_label():
     out = {"assessments": [{"ad_id": "ad_1", "rule": "A", "meets": "yes", "evidence": "e"},
                            {"ad_id": "ad_1", "rule": "B", "meets": "no", "evidence": "e2"},
@@ -82,4 +107,4 @@ def test_stale_export_entries_are_flagged():
           "c|d|s": {"verdict": "fail", "method": "code:media", "prompt_version": "code"},
           "c|e|s": {"verdict": "pass", "method": "model:gpt-6-luna"},
           "c|f|s": {"verdict": "pass", "method": "model:gpt-6-luna", "choice": "f", "prompt_version": "label-v2"}}
-    assert [k for k, _, _ in stale_entries(ex)] == ["c|a|s", "c|e|s"]
+    assert [k for k, _, _ in stale_entries(ex)] == ["c|a|s", "c|b|s", "c|e|s", "c|f|s"]

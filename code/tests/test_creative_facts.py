@@ -11,6 +11,7 @@ sys.path.insert(0, str(CODE))
 from marketing_agent.agent.model_client import OutputCutOff  # noqa: E402
 from marketing_agent.creative import video_frames as VF  # noqa: E402
 from marketing_agent.creative.creative_facts import CreativeFacts, thin  # noqa: E402
+from marketing_agent.creative.judge import slim_facts  # noqa: E402
 
 MEDIA = CODE.parent / "dataset"
 VIDEO = "media/starbucks/scheduled-pickup-1094349916323568.mp4"
@@ -29,6 +30,12 @@ def test_thin_keeps_required():
     ts = [0, 250, 500, 833, 1000, 2501, 3250, 4168, 5836, 7503, 8050, 9171, 9705]
     out = thin(ts, [0, 500, 1000], 8)
     assert len(out) == 8 and {0, 500, 1000} <= set(out)
+
+
+def test_pick_window_timestamps_stays_inside_served_window():
+    out = VF.pick_window_timestamps(31_700, 35_800, frame_duration_ms=40)
+    assert out[0] == 31_700 and out[-1] == 35_760
+    assert all(31_700 <= t <= 35_800 for t in out)
 
 
 class Fake:
@@ -65,3 +72,29 @@ def test_cut_off_retries_with_8_frames(tmp_path):
     f = CreativeFacts(MEDIA, tmp_path, tmp_path).extract(VIDEO, fake, "gpt-6-luna", [0, 3000, 4000, 7800, 10005], required_ts=[0, 500, 1000])
     assert fake.calls == 2 and len(fake.sent[0]) > 8 and len(fake.sent[1]) == 8
     assert {0, 500, 1000} <= set(fake.sent[1]) and "cut off" in f["provenance"]["retry"]
+
+
+@pytest.mark.skipif(not (MEDIA / VIDEO).exists(), reason="media missing")
+def test_same_video_gets_window_specific_cache_and_only_window_frames(tmp_path, monkeypatch):
+    (tmp_path / "describe_creative.md").write_text("p", encoding="utf-8")
+    monkeypatch.setattr(VF, "probe", lambda _: {"duration_ms": 10000, "width": 640, "height": 360,
+                                                 "has_audio": False, "frame_duration_ms": 40})
+    monkeypatch.setattr(VF, "frame_jpeg", lambda _p, t: (b"jpeg", t))
+    cf = CreativeFacts(MEDIA, tmp_path, tmp_path)
+    fake = Fake()
+    first_window = (1000, 3500)
+    second_window = (6000, 8500)
+    first = cf.extract(VIDEO, fake, "gpt-6-luna", window=first_window)
+    second = cf.extract(VIDEO, fake, "gpt-6-luna", window=second_window)
+
+    first_cache = cf.cache_path(VIDEO, first_window)
+    second_cache = cf.cache_path(VIDEO, second_window)
+    assert first_cache != second_cache and first_cache.exists() and second_cache.exists()
+    assert first["served_window_ms"] == list(first_window)
+    assert second["served_window_ms"] == list(second_window)
+    assert all(first_window[0] <= t <= first_window[1] for t in first["frame_timestamps_ms"])
+    assert all(second_window[0] <= t <= second_window[1] for t in second["frame_timestamps_ms"])
+    assert all(first_window[0] <= frame["t_ms"] <= first_window[1]
+               for frame in slim_facts([first], first_window)[0]["frames"])
+    assert fake.sent[0] != fake.sent[1]
+    assert cf.window_key("media/still.jpg", first_window) == cf.window_key("media/still.jpg", second_window)

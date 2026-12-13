@@ -55,6 +55,15 @@ def test_schema_is_strict():
     assert s["additionalProperties"] is False and set(s["required"]) == {"per_ad", "choice", "reason"}
 
 
+def test_label_prompt_allows_theme_in_copy_and_explanatory_copy():
+    prompt = (CODE / "marketing_agent" / "prompts" / "judge_label.md").read_text(encoding="utf-8").lower()
+    assert "image or the copy" in prompt
+    assert '"explainer", "walkthrough" or "guide"' in prompt
+    assert "literal numbered steps are not required" in prompt
+    assert "require a visual property" in prompt or "require support from the frame" in prompt
+    assert "different place or address" in prompt
+
+
 def test_chosen_ad_with_cannot_tell_is_unknown(tmp_path):
     (tmp_path / "judge_label.md").write_text("prompt", encoding="utf-8")
 

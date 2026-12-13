@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import sys
 import time
@@ -117,8 +118,8 @@ def cmd_run(a):
             info["check_problems"] = probs
             row = plan_row(ctx)
             info["status"] = info["status"] + "+fallback"
-        info["usd"] = round(meter.by_case.get(cid, 0.0), 5)
         row = append_creative_rationale(row, ctx.creative_rationale_notes(), ctx.creative_case_unknown_notes())
+        info["usd"] = round(meter.by_case.get(cid, 0.0), 5)
         return row, info
 
     rows, infos = {}, []
@@ -183,22 +184,40 @@ def cmd_extract(a):
     ids = _case_ids(store, a.split, a.cases, a.limit)
     from .creative.work_plan import build_plan, estimate, mirror_candidates, project
     ads = set(a.ads) if a.ads else None
-    wp = build_plan(store, s.cfg, ids, s.media_dir, ads)
-    cached = {rel for rel in wp.media if facts.get(rel) is not None}
+    base_payload = json.loads(Path(a.base_verdicts).read_text(encoding="utf-8")) if a.base_verdicts else None
+    old_export = json.loads((CODE_DIR / "evaluation" / "creative_verdicts.json").read_text(encoding="utf-8"))["verdicts"]
+    code_locked = set()
+    for key, value in old_export.items():
+        method = value.get("method", "")
+        if method.startswith("exported:"):
+            method = method.split(":", 1)[1]
+        if method.startswith("code"):
+            code_locked.add(key)
+    wp = build_plan(store, s.cfg, ids, s.media_dir, ads, videos_only=a.videos_only,
+                    excluded_lines=code_locked if a.videos_only else None)
+    cached = {key for key, row in wp.media.items() if facts.get(row["media_path"], row.get("window")) is not None}
     est = estimate(wp, s.prompts_dir, s.cfg["prices"][m], cached)
     pairs = mirror_candidates(wp, store, s.cfg)
-    from .creative.mirror import ad_verdicts, double_passers
+    from .creative.mirror import ad_verdicts, case_signature, double_passers, should_rejudge_no_pass_label_pair
     from .creative.service import exported_verdicts
     from .creative.work_plan import measured_judge_tokens
     ex = {}
     for k, v in exported_verdicts().items():
         c, rest = k.split("|", 1)
         ex.setdefault(c, {})[rest] = v
-    n_exp = sum(1 for x, y in pairs if x in ex and y in ex and double_passers(ad_verdicts(ex[x]), ad_verdicts(ex[y])))
+    case_sigs = {cid: case_signature(CaseContext.build(store, cid, s.cfg), ex[cid]) for cid in ex if cid in store.requests}
+    n_exp = 0
+    for x, y in pairs:
+        if x not in ex or y not in ex:
+            continue
+        va, vb = ad_verdicts(ex[x]), ad_verdicts(ex[y])
+        if double_passers(va, vb) or should_rejudge_no_pass_label_pair(case_sigs[x], case_sigs[y], va, vb):
+            n_exp += 1
     proj = project(est, s.cfg["prices"], s.cfg, len(pairs), measured_judge_tokens(s.runs_dir), n_exp)
-    limit = float(s.cfg.get("creative_judge", {}).get("stop_if_projected_usd_over", 1e9))
+    limit = float(a.run_cap_usd if a.run_cap_usd is not None else
+                  s.cfg.get("creative_judge", {}).get("stop_if_projected_usd_over", 1e9))
     if a.dry_run:
-        _print_work_plan(wp, est, m, s, cached)
+        _print_work_plan(wp, est, m, s, cached, limit)
         _print_projection(proj, pairs, limit)
         return 0
     if proj["expected_usd"] > limit:
@@ -207,19 +226,26 @@ def cmd_extract(a):
     run_dir = s.runs_dir / ("creative-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
     meter = _meter(s, run_dir)
     meter.case_cap = meter.run_cap           # offline extraction is not a case; the run and lifetime caps still apply
+    if a.run_cap_usd is not None:
+        meter.run_cap = meter.case_cap = min(meter.run_cap, float(a.run_cap_usd))
     if limit < meter.run_cap:                 # the stop limit is also a hard cap on what this run can spend
         meter.run_cap = meter.case_cap = limit
     from .agent.model_client import ModelClient
     from . import settings as _settings
     from .creative import service as _svc
-    _svc.MEDIA_NEEDS.update({rel: {"required": m["required"], "detail": m["detail"]} for rel, m in wp.media.items()})
+    _svc.MEDIA_NEEDS.update({key: {"required": m["required"], "detail": m["detail"]} for key, m in wp.media.items()})
+    _svc.VIDEO_WINDOWS_ONLY = a.videos_only
     print(f"OPENAI_API_KEY source: {_settings.KEY_SOURCE}", file=sys.stderr)
     client = ModelClient(meter, "low", 4000, max_retries=1)
     verdicts, ctxs, stopped = {}, {}, False
     for i, cid in enumerate(wp.held_cases, 1):
         ctx = CaseContext.build(store, cid, s.cfg)
         try:
-            res = apply_creative_verdicts(ctx, facts, judge, client, m, m, ads=ads)
+            selected_ads = ads if ads is not None else ({p["ad_id"] for p in wp.pairs} if a.videos_only else None)
+            selected_lines = ({(p["ad_id"], p["scope_id"]) for p in wp.pairs if p["case_id"] == cid}
+                              if a.videos_only else None)
+            res = apply_creative_verdicts(ctx, facts, judge, client, m, m, ads=selected_ads,
+                                          line_keys=selected_lines)
         except Exception as e:  # noqa: BLE001  stop on the first API error instead of retrying case after case
             print(f"[{i}/{len(wp.held_cases)}] {cid} stopped: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr)
             stopped = True
@@ -236,7 +262,27 @@ def cmd_extract(a):
         except Exception as e:  # noqa: BLE001  a budget stop in the mirror step is a partial run too
             print(f"mirror step stopped: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr)
             stopped = True
-    full = not ads and not a.cases and a.split == "scored"
+    final_payload = {"cost": meter.summary(), "verdicts": verdicts}
+    if a.videos_only and base_payload:
+        final_payload = json.loads(json.dumps(base_payload))
+        final_payload.setdefault("verdicts", {})
+        for cid, values in verdicts.items():
+            final_payload["verdicts"].setdefault(cid, {}).update(values)
+        final_payload["video_refresh_cost"] = meter.summary()
+    if a.videos_only:
+        staged_flat = {f"{cid}|{k}": v for cid, entries in final_payload["verdicts"].items() for k, v in entries.items()}
+        changed = []
+        for key, new in staged_flat.items():
+            old = old_export.get(key)
+            if old and new.get("verdict") != old.get("verdict"):
+                changed.append((key, old.get("verdict"), new.get("verdict"), new.get("reason", "")))
+        print("Staged verdict changes:")
+        if changed:
+            for key, before, after, why in sorted(set(changed)):
+                print(f"  {key}: {before} -> {after}; {why}")
+        else:
+            print("  none")
+    full = not ads and not a.videos_only and not a.cases and a.split == "scored"
     if full and (stopped or len(verdicts) != len(wp.held_cases)):
         # never export a mix: every line that did not finish keeps its previous exported verdict (the export is untouched)
         done = set(verdicts) if not stopped else set(verdicts)
@@ -254,23 +300,141 @@ def cmd_extract(a):
                     fh.write(json.dumps({"line": f"{cid}|{k}", "luna_votes": v["luna_votes"], "decided_by": v.get("decided_by"),
                                          "final": v["verdict"], "luna_reasons": v.get("luna_vote_reasons")}, ensure_ascii=False) + "\n")
     (run_dir / "mirror.json").write_text(json.dumps(mirror_report, indent=1, ensure_ascii=False), encoding="utf-8", newline="\n")
-    (run_dir / "verdicts.json").write_text(json.dumps({"cost": meter.summary(), "verdicts": verdicts}, indent=1, ensure_ascii=False),
+    (run_dir / "verdicts.json").write_text(json.dumps(final_payload, indent=1, ensure_ascii=False),
                                            encoding="utf-8", newline="\n")
-    if full and not stopped and len(verdicts) == len(wp.held_cases):
+    if full and not stopped and len(verdicts) == len(wp.held_cases) and not a.stage_only:
         from .creative.service import export_verdicts
         flat = {f"{cid}|{k}": v for cid, vs in verdicts.items() for k, v in vs.items()}
         p = export_verdicts(flat, {"run_id": run_dir.name, "model": m, "split": a.split, "held_cases": len(wp.held_cases),
                                    "run_usd": round(meter.run_usd, 6)})
         print(f"exported {len(flat)} verdicts to {p}", file=sys.stderr)
+    elif full and not stopped and len(verdicts) == len(wp.held_cases) and a.stage_only:
+        print(f"STAGED ONLY: {len(flat_verdicts(verdicts))} verdicts in {run_dir / 'verdicts.json'}; existing export untouched",
+              file=sys.stderr)
     print(f"judged {len(verdicts)} cases; run cost ${meter.run_usd:.6f}; ledger lifetime ${meter.lifetime_usd:.6f}; "
           f"{run_dir / 'verdicts.json'}")
     return 0
 
 
+def flat_verdicts(verdicts: dict) -> dict:
+    return {f"{cid}|{key}": value for cid, case_verdicts in verdicts.items() for key, value in case_verdicts.items()}
+
+
+def parse_approved_changes(path: Path) -> dict[str, tuple[str, str]]:
+    changes = {}
+    for line_no, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        if not line:
+            continue
+        match = re.fullmatch(r"([^\s:]+\|[^\s:]+\|[^\s:]+):\s*(pass|fail|unknown)\s*->\s*(pass|fail|unknown)", line)
+        if not match:
+            raise ValueError(f"invalid approved change at {path}:{line_no}: {raw}")
+        key, old, new = match.groups()
+        if key in changes:
+            raise ValueError(f"duplicate approved change at {path}:{line_no}: {key}")
+        changes[key] = (old, new)
+    return changes
+
+
+def approved_diff_matches(actual: dict[str, tuple[str | None, str | None]],
+                          approved: dict[str, tuple[str, str]]) -> bool:
+    return actual == approved
+
+
+def cmd_export_creatives(a):
+    """Promote a completed staged refresh only after the old/new verdict diff is reviewed."""
+    run_dir = Path(a.run_dir)
+    payload = json.loads((run_dir / "verdicts.json").read_text(encoding="utf-8"))
+    nested = payload.get("verdicts", {})
+    flat = flat_verdicts(nested)
+    expected = int(a.expected_entries)
+    if len(flat) != expected:
+        raise SystemExit(f"refusing export: staged {len(flat)} verdicts, expected {expected}")
+    s = load_settings()
+    current = json.loads((CODE_DIR / "evaluation" / "creative_verdicts.json").read_text(encoding="utf-8"))["verdicts"]
+    changes = {key: (current.get(key, {}).get("verdict"), flat.get(key, {}).get("verdict"))
+               for key in set(current) | set(flat)
+               if current.get(key, {}).get("verdict") != flat.get(key, {}).get("verdict")}
+    try:
+        approved = parse_approved_changes(Path(a.approved_changes))
+    except (OSError, ValueError) as exc:
+        print(f"STOP: cannot read approved verdict diff: {exc}; creative_verdicts.json was not modified.")
+        return 4
+    if not approved_diff_matches(changes, approved):
+        print("STOP: verdict diff differs from the approved changes; creative_verdicts.json was not modified.")
+        for key, (old, new) in sorted(changes.items()):
+            why = flat.get(key, {}).get("reason", "verdict missing from staged refresh")
+            print(f"{key}: {old} -> {new}; judge reason: {why}")
+        missing = sorted(set(approved) - set(changes))
+        extra = sorted(set(changes) - set(approved))
+        if missing:
+            print("Missing approved changes: " + ", ".join(missing))
+        if extra:
+            print("Unapproved changes: " + ", ".join(extra))
+        return 4
+    from .creative.service import export_verdicts
+    path = export_verdicts(flat, {"run_id": run_dir.name, "model": s.cfg["models"]["creative"],
+                                 "split_model": s.cfg["creative_judge"].get("split_model"),
+                                 "split": "scored", "held_cases": len(nested),
+                                 "run_usd": round(payload.get("cost", {}).get("total_usd", 0), 6)})
+    print(f"exported {len(flat)} verdicts to {path}")
+    return 0
+
+
+def cmd_mirror_staged(a):
+    """Check a staged label pair, then re-judge only its selected side on Terra."""
+    from .creative.mirror import ad_verdicts, case_signature, no_pass_label_sides
+    from .creative.service import facts_for_ad, played_window
+    from .creative.judge import LabelJudge
+    from .agent.model_client import ModelClient
+
+    s = load_settings()
+    store = Store(s.dataset_dir)
+    base_path = Path(a.verdicts)
+    base = json.loads(base_path.read_text(encoding="utf-8"))
+    verdicts = base["verdicts"]
+    left, right = a.pair
+    ctxs = {cid: CaseContext.build(store, cid, s.cfg) for cid in (left, right)}
+    sigs = {cid: case_signature(ctxs[cid], verdicts[cid]) for cid in (left, right)}
+    sides = no_pass_label_sides(sigs[left], sigs[right], ad_verdicts(verdicts[left]), ad_verdicts(verdicts[right]))
+    target = left if sides == ["A"] else right if sides == ["B"] else None
+    print(f"mirror selection: pair={left}/{right}; selected={target or 'none'}")
+    if (left, right, target) != ("case_61", "case_257", "case_61"):
+        print("STOP: expected case_61 alone before Terra; no call made.")
+        return 4
+
+    run_dir = s.runs_dir / ("creative-mirror-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
+    run_dir.mkdir(parents=True, exist_ok=True)
+    meter = _meter(s, run_dir)
+    cap = float(a.run_cap_usd)
+    meter.run_cap = min(meter.run_cap, cap)
+    meter.case_cap = min(meter.case_cap, cap)
+    facts = CreativeFacts(s.media_dir, s.creative_cache_dir, s.prompts_dir)
+    client = ModelClient(meter, "low", int(s.cfg["creative_judge"].get("terra_max_output_tokens", 3000)), max_retries=1)
+    ads = []
+    for ad_id in sorted(sigs[target]["ads"], key=lambda x: int(x.split("_")[1])):
+        scope_id = next(c.m.scope_id for c in ctxs[target].cands if c.m.ad_id == ad_id)
+        ads.append({"ad": store.ad(ad_id), "facts": facts_for_ad(ctxs[target], facts, ad_id, client,
+                      s.cfg["models"]["creative"], scope_id), "played_ms": played_window(ctxs[target], ad_id, scope_id)})
+    out = LabelJudge(s.creative_cache_dir, s.prompts_dir).judge(ctxs[target].params.placement_requirement, ads,
+             client, s.cfg["creative_judge"]["split_model"], target)
+    for key, value in verdicts[target].items():
+        ad_id = key.split("|")[0]
+        if ad_id in out:
+            value.update(out[ad_id])
+    base.setdefault("cost", {})["mirror_terra"] = meter.summary()
+    (run_dir / "mirror.json").write_text(json.dumps({"pair": [left, right], "selected": target, "terra": out},
+                           ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
+    (run_dir / "verdicts.json").write_text(json.dumps(base, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
+    print(f"staged {run_dir / 'verdicts.json'}; Terra cost ${meter.run_usd:.6f}; lifetime ${meter.lifetime_usd:.6f}")
+    return 0
+
+
 def _mirror_pass(s, store, facts, client, ctxs: dict, verdicts: dict, model: str) -> list[dict]:
     """Mirror pairs among the judged cases; pairs where one ad passes both rules go to the split model."""
-    from .creative.mirror import MirrorJudge, ad_verdicts, apply_mirror, case_signature, double_passers, find_pairs
-    from .creative.service import facts_for_ad
+    from .creative.mirror import (MirrorJudge, ad_verdicts, apply_mirror, case_signature, double_passers,
+                                  find_pairs, no_pass_label_sides)
+    from .creative.service import facts_for_ad, played_window
     cj = s.cfg.get("creative_judge", {})
     split = cj.get("split_model")
     sigs = {cid: case_signature(ctxs[cid], verdicts[cid]) for cid in verdicts}
@@ -280,10 +444,38 @@ def _mirror_pass(s, store, facts, client, ctxs: dict, verdicts: dict, model: str
         va, vb = ad_verdicts(verdicts[ca]), ad_verdicts(verdicts[cb])
         before = {ca: {a: v["verdict"] for a, v in va.items()}, cb: {a: v["verdict"] for a, v in vb.items()}}
         flagged = double_passers(va, vb)
+        no_pass_sides = no_pass_label_sides(sigs[ca], sigs[cb], va, vb)
         entry = {"pair": [ca, cb], "rules": {ca: sigs[ca]["rule"], cb: sigs[cb]["rule"]}, "label": sigs[ca]["label"],
-                 "before": before, "double_pass": flagged, "sent_to_split_model": False, "changed": []}
-        if flagged and mj is not None:
-            ads = [{"ad": store.ad(a), "facts": facts_for_ad(ctxs[ca], facts, a, client, model), "played_ms": sigs[ca]["ads"][a]}
+                 "before": before, "double_pass": flagged, "no_pass_sides": no_pass_sides,
+                 "sent_to_split_model": False, "changed": []}
+        if no_pass_sides and split:
+            # The label-v3 judge reconsiders only the side with no passing ad. Its answer is authoritative.
+            from .creative.judge import LabelJudge
+            side = no_pass_sides[0]
+            target = ca if side == "A" else cb
+            target_ctx = ctxs[target]
+            ads = [{"ad": store.ad(a), "facts": facts_for_ad(target_ctx, facts, a, client, model,
+                                                                 next(c.m.scope_id for c in target_ctx.cands if c.m.ad_id == a)),
+                    "played_ms": played_window(target_ctx, a,
+                                                next(c.m.scope_id for c in target_ctx.cands if c.m.ad_id == a))}
+                   for a in sorted(sigs[target]["ads"], key=lambda x: int(x.split("_")[1]))]
+            out = LabelJudge(s.creative_cache_dir, s.prompts_dir).judge(
+                target_ctx.params.placement_requirement, ads, client, split, target)
+            entry["label_v3_terra"] = out
+            for key, result in verdicts[target].items():
+                ad_id = key.split("|")[0]
+                if ad_id in out:
+                    result.update(out[ad_id])
+            entry["sent_to_split_model"] = True
+            entry["split_model"] = split
+            entry["label_v3_rejudged_case"] = target
+            entry["after"] = {c: {k.split("|")[0]: v["verdict"] for k, v in verdicts[c].items()} for c in (ca, cb)}
+            entry["changed"] = [f"{target}|{a}" for a, old in before[target].items()
+                                if entry["after"][target].get(a) != old]
+        elif flagged and mj is not None:
+            ads = [{"ad": store.ad(a), "facts": facts_for_ad(ctxs[ca], facts, a, client, model,
+                                                                next(c.m.scope_id for c in ctxs[ca].cands if c.m.ad_id == a)),
+                    "played_ms": sigs[ca]["ads"][a]}
                    for a in sorted(sigs[ca]["ads"], key=lambda x: int(x.split("_")[1]))]
             out = mj.judge(sigs[ca]["rule"], sigs[cb]["rule"], ads, client, ca)
             if out is not None:
@@ -309,7 +501,7 @@ def _print_projection(proj: dict, pairs: list, limit: float) -> None:
           f"so the cost meter refuses any call that could take it past that")
 
 
-def _print_work_plan(wp, est, model, s, cached):
+def _print_work_plan(wp, est, model, s, cached, run_cap):
     ads = sorted({p["ad_id"] for p in wp.pairs}, key=lambda x: int(x.split("_")[1]))
     text_only = [a for a in ads if not wp_media_for(wp, a)]
     print(f"Held cases: {len(wp.held_cases)}   held (case, ad, scope, rule) rows: {len(wp.pairs)}")
@@ -320,8 +512,14 @@ def _print_work_plan(wp, est, model, s, cached):
         k = "question" if p["source"] == "question" else "ad_limits"
         src.setdefault(k, set()).add(p["case_id"])
     print("Cases by rule source: " + ", ".join(f"{k} {len(v)}" for k, v in sorted(src.items())))
-    print(f"Media files to describe: {len(wp.media)} ({sum(1 for v in wp.media.values() if v['kind'] == 'video')} video, "
+    print(f"Media windows/files to describe: {len(wp.media)} ({sum(1 for v in wp.media.values() if v['kind'] == 'video')} video windows, "
           f"{sum(1 for v in wp.media.values() if v['kind'] == 'image')} image; {len(cached)} already cached)")
+    for key, media_row in sorted(wp.media.items()):
+        if media_row["kind"] == "video":
+            window = media_row.get("window")
+            bounds = f"[{window[0]}, {window[1]}] ms" if window else "full file (no reported segment window)"
+            state = "cached" if key in cached else "needs description"
+            print(f"  video window: {Path(media_row['media_path']).name} {bounds}; {media_row['frames']} frames; {state}")
     print("\n(ad, rule) pairs:")
     seen = {}
     for p in wp.pairs:
@@ -346,13 +544,14 @@ def _print_work_plan(wp, est, model, s, cached):
         cf = p["code_fail"]
         print(f"  {','.join(sorted(set(cs))):10}{ad:8}{cf['check'][:41]:42}{str(cf['pattern']):18}\"{cf['matched']}\" -> {cf['evidence']}")
     print(f"\nDry-run cost on {model} (no call made):")
-    print(f"  calls: {est['facts_calls']} media descriptions + {est['judge_calls']} rule judgments")
+    print(f"  calls: {est['facts_calls']} media descriptions + {est['judge_calls']} rule judgments + "
+          f"{est['label_calls']} label judgments")
     print(f"  input tokens (estimate): {est['input_tokens']:,}")
     print(f"  typical: {est['typical_output_tokens']:,} output tokens -> ${est['typical_usd']:.4f}")
     print(f"  worst case (every call uses max_output_tokens=4000, what the cost meter reserves): "
           f"{est['worst_output_tokens']:,} output tokens -> ${est['worst_usd']:.4f}")
     b = s.cfg["budget"]
-    print(f"  caps: run ${b['run_cap_usd']}, lifetime ${b['total_cap_usd']}; worst case fits run cap: {est['worst_usd'] <= b['run_cap_usd']}")
+    print(f"  caps: hard run ${run_cap}, lifetime ${b['total_cap_usd']}; worst case fits run cap: {est['worst_usd'] <= run_cap}")
 
 
 def wp_media_for(wp, ad_id):
@@ -393,10 +592,22 @@ def main(argv=None):
     e.add_argument("--ads", nargs="*", help="only these ad ids (e.g. ad_13 ad_34)")
     e.add_argument("--split", default="all", choices=["scored", "sample", "all"])
     e.add_argument("--cases", nargs="*"); e.add_argument("--limit", type=int); e.add_argument("--dry-run", action="store_true")
+    e.add_argument("--videos-only", action="store_true", help="refresh only held entries with video; keep image facts unchanged")
+    e.add_argument("--run-cap-usd", type=float, help="hard USD cap for this creative extraction run")
+    e.add_argument("--base-verdicts", help="merge refreshed entries onto this staged verdict file; never exports")
+    e.add_argument("--stage-only", action="store_true", help="write a full scored refresh to its run folder without replacing creative_verdicts.json")
+    x = sub.add_parser("export-creatives", help="promote a completed staged creative refresh after reviewing its verdict diff")
+    x.add_argument("--run-dir", required=True); x.add_argument("--expected-entries", type=int, default=128)
+    x.add_argument("--approved-changes", required=True, help="text file with exact case|ad|scope: old -> new changes")
+    q = sub.add_parser("mirror-staged", help="select a mirror side from staged verdicts and re-judge only that side on Terra")
+    q.add_argument("--verdicts", required=True); q.add_argument("--pair", nargs=2, required=True)
+    q.add_argument("--run-cap-usd", type=float, default=0.05)
     v = sub.add_parser("evaluate", help="score an output.csv and write evaluation/evaluation.md")
     v.add_argument("--output", default=str(REPO_DIR / "output.csv")); v.add_argument("--run-dir")
     a = p.parse_args(argv if argv is not None else (sys.argv[1:] or ["run"]))
-    return {"run": cmd_run, "extract-creatives": cmd_extract, "evaluate": cmd_evaluate}[a.cmd or "run"](a)
+    return {"run": cmd_run, "extract-creatives": cmd_extract, "export-creatives": cmd_export_creatives,
+            "mirror-staged": cmd_mirror_staged,
+            "evaluate": cmd_evaluate}[a.cmd or "run"](a)
 
 
 if __name__ == "__main__":

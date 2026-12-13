@@ -1,11 +1,21 @@
 # Usage report
 
-- Run: `final-rules-votes` (rules_only, model `None`), 500 cases, 6.2 s wall time
-- Created: 2026-12-13T06:01:52+00:00
-- Total model cost: **$0.0000** (OpenAI list prices from config.yaml)
-- Case statuses: {'rules_only': 500}
+- Run: `luna-high-flag-only` (agent, model `gpt-6-luna`), 37 cases, 239.6 s wall time
+- Created: 2026-12-13T09:02:01+00:00
+- Total model cost: **$0.1442** (OpenAI list prices from config.yaml)
+- Case statuses: {'ok': 37}
 
-No model calls were made in this run (deterministic rules-only planner).
+- Cascade flagged by reason (counts): {}
+- Terra changed allocations: 0; terra cost: $0.0000
+
+| Model | Calls | Input tokens | Cached input | Output tokens | Reasoning tokens | USD |
+|---|---|---|---|---|---|---|
+| gpt-6-luna | 175 | 1,374,868 | 921,039 | 156,700 | 125,115 | 0.1442 |
+
+| Purpose | Calls | USD |
+|---|---|---|
+| agent | 173 | 0.1429 |
+| creative_facts | 2 | 0.0013 |
 
 Offline creative runs (`extract-creatives`): 6, total $0.1874.
 
@@ -18,4 +28,4 @@ Offline creative runs (`extract-creatives`): 6, total $0.1874.
 | creative-20261213T011835Z | 77 | 0.0245 | creative_judge 77 ($0.0245) |
 | creative-20261213T055137Z | 244 | 0.0970 | creative_judge 231 ($0.0534), creative_judge_split 9 ($0.0262), creative_mirror 4 ($0.0174) |
 
-Lifetime model spend from `budget_ledger.json`: **$0.1874** (cap $15).
+Lifetime model spend from `budget_ledger.json`: **$0.5893** (cap $15).

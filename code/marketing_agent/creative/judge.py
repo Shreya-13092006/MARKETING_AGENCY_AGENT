@@ -61,16 +61,21 @@ def finish(rows: list[dict], reason: str, method: str) -> dict:
             "not_checked": [r["clause"] for r in rows if r.get("checkable") == "not_checkable"]}
 
 
-def slim_facts(facts: list[dict], played_ms: int | None) -> list[dict]:
-    """What the judge sees. For a video that played less than its file length, only frames before the played
-    length are kept, and file-wide summaries (which can describe unplayed footage) are dropped."""
+def slim_facts(facts: list[dict], played_ms: int | tuple[int, int] | None) -> list[dict]:
+    """What the judge sees, filtered to the served [start, end] window for window-scoped video facts."""
     out = []
+    window = tuple(played_ms) if isinstance(played_ms, (tuple, list)) and len(played_ms) == 2 else None
     for f in facts:
-        d = {k: f.get(k) for k in ("media_path", "kind", "summary", "visible_text", "people", "products_and_variants",
+        d = {k: f.get(k) for k in ("media_path", "kind", "served_window_ms", "summary", "visible_text", "people", "products_and_variants",
                                    "setting", "brand_marks", "addresses_or_locations_shown", "text_language", "frames")}
         if f.get("kind") == "video":
             d["file_duration_ms"] = f.get("duration_ms")
-            if played_ms is not None and f.get("duration_ms") and played_ms < f["duration_ms"]:
+            if window is not None:
+                start, end = window
+                d["served_window_ms"] = [start, end]
+                d["frames"] = [fr for fr in f.get("frames", []) if start <= fr.get("t_ms", -1) <= end]
+                d["note"] = f"frames and description are limited to served window {start}–{end} ms"
+            elif played_ms is not None and f.get("duration_ms") and played_ms < f["duration_ms"]:
                 d["frames"] = [fr for fr in f.get("frames", []) if fr.get("t_ms", 0) < played_ms]
                 for k in ("summary", "visible_text", "people", "products_and_variants", "setting", "brand_marks"):
                     d.pop(k, None)
@@ -110,7 +115,7 @@ class CreativeJudge:
     def _key(self, *parts) -> str:
         return hashlib.sha256(json.dumps(parts, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:24]
 
-    def judge(self, rule: str, ad: dict, facts: list[dict], played_ms: int | None, client: ModelClient | None,
+    def judge(self, rule: str, ad: dict, facts: list[dict], played_ms: int | tuple[int, int] | None, client: ModelClient | None,
               model: str, case_id: str | None = None, media_paths: list[str] | None = None) -> dict:
         from .media_check import media_check, rule_core
         full_rule, rule = rule, rule_core(rule)
@@ -123,7 +128,9 @@ class CreativeJudge:
                 return finish(pre_rows, det[1], "code:cta")
         if media_paths is None:
             media_paths = [f.get("media_path") for f in facts if f]
-        mv, mrows = media_check(full_rule, media_paths, played_ms)
+        played_length_ms = (played_ms[1] - played_ms[0] if isinstance(played_ms, (tuple, list)) and len(played_ms) == 2
+                            else played_ms)
+        mv, mrows = media_check(full_rule, media_paths, played_length_ms)
         pre_rows += [dict(r, clause=r.pop("requirement")) for r in mrows]
         if mv == "fail":
             return finish(pre_rows, next(r["evidence"] for r in pre_rows if r["met"] == "no"), "code:media")
@@ -135,7 +142,8 @@ class CreativeJudge:
         msg = {"placement_rule": rule, "ad_id": ad["ad_id"], "ad_copy": ad.get("ad_copy"), "cta": ad.get("cta"),
                "media_files": {"images": sum(not str(p).lower().endswith((".mp4", ".mov", ".webm")) for p in media_paths),
                                "videos": sum(str(p).lower().endswith((".mp4", ".mov", ".webm")) for p in media_paths)},
-               "played_length_ms": played_ms, "already_checked_by_code": [r["clause"] for r in pre_rows],
+               "played_window_ms": list(played_ms) if isinstance(played_ms, (tuple, list)) else None,
+               "played_length_ms": played_length_ms, "already_checked_by_code": [r["clause"] for r in pre_rows],
                "creative_facts": slim_facts(facts, played_ms)}
 
         def as_verdict(out, method):

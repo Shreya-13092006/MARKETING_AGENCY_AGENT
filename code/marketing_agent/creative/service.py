@@ -8,10 +8,10 @@ from .creative_facts import CreativeFacts
 from .judge import CreativeJudge
 
 
-def played_window(ctx: CaseContext, ad_id: str, scope_id: str) -> int | None:
+def played_window(ctx: CaseContext, ad_id: str, scope_id: str) -> tuple[int, int] | None:
     c = ctx.cand(ad_id, scope_id)
-    ends = [s["segment_end_ms"] for d in (c.m.delivery_ids if c else []) for s in ctx.store.segments(d, ctx.req["as_of"])]
-    return max(ends) if ends else None
+    segments = [s for d in (c.m.delivery_ids if c else []) for s in ctx.store.segments(d, ctx.req["as_of"])]
+    return (min(s["segment_start_ms"] for s in segments), max(s["segment_end_ms"] for s in segments)) if segments else None
 
 
 def boundaries(ctx: CaseContext, ad_id: str) -> list[int]:
@@ -27,42 +27,63 @@ def boundaries(ctx: CaseContext, ad_id: str) -> list[int]:
 OPENING_FRAMES_MS = [0, 500, 1000]
 
 
-def required_frames(ctx: CaseContext, ad_id: str) -> list[int]:
+def required_frames(ctx: CaseContext, ad_id: str, scope_id: str | None = None,
+                    window: tuple[int, int] | None = None) -> list[int]:
     """Frames that must be described for this ad in this case: 0, 500 and 1000 ms when any of its rules is
     about the first (opening) second."""
     from .media_check import is_first_second_rule
-    rules = [c.creative_rule for c in ctx.cands if c.m.ad_id == ad_id and c.creative_rule]
-    return OPENING_FRAMES_MS if any(is_first_second_rule(r) for r in rules) else []
+    rules = [c.creative_rule for c in ctx.cands if c.m.ad_id == ad_id and c.creative_rule
+             and (scope_id is None or c.m.scope_id == scope_id)]
+    if not any(is_first_second_rule(r) for r in rules):
+        return []
+    start, end = window if window is not None else (0, 1000)
+    return sorted({min(start + offset, end) for offset in OPENING_FRAMES_MS if start + offset <= end})
 
 
-def frame_detail(ctx: CaseContext, ad_id: str) -> str:
+def frame_detail(ctx: CaseContext, ad_id: str, scope_id: str | None = None) -> str:
     """'high' when any rule on this ad needs legible text or is about the first second; else 'low'."""
     from .media_check import is_first_second_rule, is_legible_rule
-    rules = [c.creative_rule for c in ctx.cands if c.m.ad_id == ad_id and c.creative_rule]
+    rules = [c.creative_rule for c in ctx.cands if c.m.ad_id == ad_id and c.creative_rule
+             and (scope_id is None or c.m.scope_id == scope_id)]
     return "high" if any(is_first_second_rule(r) or is_legible_rule(r) for r in rules) else "low"
 
 
-MEDIA_NEEDS: dict[str, dict] = {}   # rel -> {"required": [...], "detail": "low|high"}, set from the work plan
+MEDIA_NEEDS: dict[str, dict] = {}   # window-specific media key -> {"required": [...], "detail": "low|high"}
+VIDEO_WINDOWS_ONLY = False
 
 
-def facts_for_ad(ctx: CaseContext, facts: CreativeFacts, ad_id: str, client=None, model: str | None = None) -> list[dict]:
+def facts_for_ad(ctx: CaseContext, facts: CreativeFacts, ad_id: str, client=None, model: str | None = None,
+                 scope_id: str | None = None) -> list[dict]:
     out = []
-    req0, det0 = required_frames(ctx, ad_id), frame_detail(ctx, ad_id)
+    scopes = sorted({c.m.scope_id for c in ctx.cands if c.m.ad_id == ad_id
+                     and (scope_id is None or c.m.scope_id == scope_id)})
+    windows = list(dict.fromkeys(played_window(ctx, ad_id, sid) for sid in scopes)) or [None]
     for rel in ctx.store.media_paths(ad_id):
-        plan = MEDIA_NEEDS.get(rel, {})
-        req = sorted(set(req0) | set(plan.get("required", [])))
-        det = "high" if "high" in (det0, plan.get("detail")) else "low"
-        f = facts.get(rel)
-        if not facts.covers(f, req, det):
-            if client is not None:
-                # keep what an earlier extraction of this shared file needed, so two ads never undo each other
-                old = f if f and not f.get("error") else {}
-                r2 = sorted(set(req) | set(old.get("required_timestamps_ms") or []))
-                d2 = "high" if "high" in (det, old.get("frame_detail")) else "low"
-                f = facts.extract(rel, client, model, boundaries(ctx, ad_id), force=True, required_ts=r2, detail=d2)
-            elif f is not None and not f.get("error") and f.get("kind") == "video":
-                f = dict(f, error="cached facts lack the required frames or detail")
-        out.append(f)
+        is_video = facts.is_video(rel)
+        rel_windows = windows if is_video else [None]
+        for window in rel_windows:
+            cache_key = facts.window_key(rel, window)
+            plan = MEDIA_NEEDS.get(cache_key, {})
+            req0 = required_frames(ctx, ad_id, scope_id, window)
+            det0 = frame_detail(ctx, ad_id, scope_id)
+            req = sorted(set(req0) | set(plan.get("required", [])))
+            det = "high" if "high" in (det0, plan.get("detail")) else "low"
+            f = facts.get(rel, window)
+            if VIDEO_WINDOWS_ONLY and not is_video:
+                if f is None:
+                    f = {"media_path": rel, "error": "image facts left unchanged during video-window refresh"}
+                out.append(f)
+                continue
+            if not facts.covers(f, req, det, window):
+                if client is not None:
+                    old = f if f and not f.get("error") else {}
+                    r2 = sorted(set(req) | {t for t in (old.get("required_timestamps_ms") or [])
+                                             if window is None or window[0] <= t <= window[1]})
+                    d2 = "high" if "high" in (det, old.get("frame_detail")) else "low"
+                    f = facts.extract(rel, client, model, force=True, required_ts=r2, detail=d2, window=window)
+                elif f is not None and not f.get("error") and f.get("kind") == "video":
+                    f = dict(f, error="cached facts lack required frames or detail for this served window")
+            out.append(f)
     return out
 
 
@@ -153,7 +174,8 @@ def _settle(ctx: CaseContext, c, v: dict, results: dict, prefer_export: bool = F
 
 def apply_creative_verdicts(ctx: CaseContext, facts: CreativeFacts, judge: CreativeJudge, client=None,
                             facts_model: str = "gpt-6-luna", judge_model: str = "gpt-6-luna", ads: set | None = None,
-                            label_judge=None, prefer_export: bool = False) -> dict:
+                            label_judge=None, prefer_export: bool = False,
+                            line_keys: set[tuple[str, str]] | None = None) -> dict:
     """Judge every candidate that carries a content rule. Returns {(ad, scope): verdict dict}.
 
     Label rules (question text) are judged once per case for all candidate ads together, so at most one passes.
@@ -161,12 +183,18 @@ def apply_creative_verdicts(ctx: CaseContext, facts: CreativeFacts, judge: Creat
     results = {}
     todo = []
     for c in list(ctx.cands):
+        if line_keys is not None and c.key not in line_keys:
+            continue
         if not c.creative_rule or ctx.creative_notes.get(c.key, {}).get("method") == "agent":
             continue
         if not c.m.eligible or c.m.outcome_status != "confirmed":
             continue   # verdict cannot change a decision; skip the cost
         todo.append(c)
-    label = [c for c in todo if is_label_rule(ctx, c)]
+    all_label = [c for c in todo if is_label_rule(ctx, c)]
+    label = [c for c in all_label if ads is None or c.m.ad_id in ads]
+    if ads is not None and len({c.m.ad_id for c in label}) != len({c.m.ad_id for c in all_label}):
+        # A partial label group cannot be judged without changing non-video entries too.
+        label = []
     single = [c for c in todo if not is_label_rule(ctx, c)]
     if label and (ads is None or any(c.m.ad_id in ads for c in label)):
         if label_judge is None:
@@ -175,8 +203,11 @@ def apply_creative_verdicts(ctx: CaseContext, facts: CreativeFacts, judge: Creat
         by_ad = {}
         for c in label:
             by_ad.setdefault(c.m.ad_id, []).append(c)
-        group = [{"ad": ctx.store.ad(a), "facts": facts_for_ad(ctx, facts, a, client, facts_model),
-                  "played_ms": max([played_window(ctx, *c.key) or 0 for c in cs]) or None} for a, cs in by_ad.items()]
+        group = []
+        for a, cs in by_ad.items():
+            windows = list(dict.fromkeys(played_window(ctx, *c.key) for c in cs))
+            group.append({"ad": ctx.store.ad(a), "facts": facts_for_ad(ctx, facts, a, client, facts_model),
+                          "played_ms": windows[0] if len(windows) == 1 else None})
         if len(group) == 1:   # one candidate: an ordinary single-ad judgment of the label
             single += label
         else:
@@ -187,7 +218,7 @@ def apply_creative_verdicts(ctx: CaseContext, facts: CreativeFacts, judge: Creat
         if ads is not None and c.m.ad_id not in ads:
             continue
         ad = ctx.store.ad(c.m.ad_id)
-        fl = facts_for_ad(ctx, facts, c.m.ad_id, client, facts_model)
+        fl = facts_for_ad(ctx, facts, c.m.ad_id, client, facts_model, c.m.scope_id)
         v = judge.judge(c.creative_rule, ad, fl, played_window(ctx, *c.key), client, judge_model, ctx.req["case_id"],
                         media_paths=ctx.store.media_paths(c.m.ad_id))
         _settle(ctx, c, v, results, prefer_export)

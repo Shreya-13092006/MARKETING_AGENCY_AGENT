@@ -19,7 +19,14 @@ def probe(path: Path) -> dict:
                           "-of", "json", str(path)], capture_output=True, text=True, check=True).stdout
     j = json.loads(out)
     v = next((s for s in j.get("streams", []) if s.get("codec_type") == "video"), {})
+    rate = v.get("avg_frame_rate") or v.get("r_frame_rate") or "25/1"
+    try:
+        num, den = (float(x) for x in rate.split("/", 1))
+        frame_duration_ms = max(1, int(round(1000 * den / num))) if num else 40
+    except (ValueError, ZeroDivisionError):
+        frame_duration_ms = 40
     return {"duration_ms": int(float(j["format"]["duration"]) * 1000), "width": v.get("width"), "height": v.get("height"),
+            "frame_duration_ms": frame_duration_ms,
             "has_audio": any(s.get("codec_type") == "audio" for s in j.get("streams", []))}
 
 
@@ -67,3 +74,15 @@ def pick_timestamps(duration_ms: int, boundaries: list[int], n_even: int = 6, re
             out.append(t)
     out = out[:14 - len(req)]
     return sorted(set(out) | set(req))
+
+
+def pick_window_timestamps(start_ms: int, end_ms: int, frame_duration_ms: int = 40,
+                           step_ms: int = 1000) -> list[int]:
+    """Sample only [start_ms, end_ms]: first frame, roughly one per second, and a near-final frame."""
+    start_ms, end_ms = int(start_ms), int(end_ms)
+    if start_ms < 0 or end_ms < start_ms:
+        raise ValueError("served video window must have 0 <= start_ms <= end_ms")
+    if start_ms == end_ms:
+        return [start_ms]
+    last = max(start_ms, end_ms - max(int(frame_duration_ms), 1))
+    return sorted({start_ms, last, *range(start_ms + step_ms, end_ms, step_ms)})

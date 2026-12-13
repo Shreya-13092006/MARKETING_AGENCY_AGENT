@@ -8,7 +8,7 @@ You check whether one served ad meets a placement's signed content rule. You get
    An approval or sign-off sentence usually names a visible property. Split it: the property is a `visible` clause, only the approval itself is `not_checkable`. "The partner has signed off only the English body copy" → visible: the body copy is in English. "The white SKU display is the only approved presentation" → visible: the shoe shown is the white one.
    Do not add clauses for anything in `already_checked_by_code`.
 3. For each `visible` clause set met = yes / no / cannot_tell from the facts and copy only, quoting the frame timestamp or the text you rely on. If the rule says what a clause rests on ("show a working pickup-time choice"), judge the visible part (a pickup-time choice is on screen) and tag only the unverifiable part as not_checkable.
-4. If `played_length_ms` is given, only frames with t_ms below it played. Footage after it does not count, for or against.
+4. If `served_window_ms` is given as `[start_ms, end_ms]`, use only facts and frames from that served interval. Do not infer what happened before or after it. If only `played_length_ms` is given, only frames with t_ms below it played; footage after it does not count, for or against.
 5. When the rule says how to tell ("the general edition, with no 'for Financial Services' label"), apply that test: the label being absent from the cover meets it.
 6. A clause excluding something ("a pack shot cannot fill this", "no matcha hero") is met = no if the played creative shows it.
 7. A crop requirement ("only the top 76% is cleared") is met only if the creative as served already matches it.
