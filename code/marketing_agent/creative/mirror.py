@@ -17,7 +17,7 @@ from pathlib import Path
 from ..agent.model_client import strict_schema
 from .judge import prompt_hash, slim_facts
 
-MIRROR_VERSION = "mirror-v1"
+MIRROR_VERSION = "mirror-v2"
 MEET = {"yes": "pass", "no": "fail", "cannot_tell": "unknown"}
 
 

@@ -6,4 +6,4 @@ A placement is approved only for the creative that matches a short label, for ex
    - "none" if no candidate matches;
    - "unsure" if you cannot tell from the facts.
    Never choose more than one ad. Choose an ad only if the evidence clearly favours it over the others.
-3. The label describes the shipped creative (image, video, copy wording). Judge the creative as described, not the brand's intent.
+3. The label describes the shipped creative (image, video, copy wording). Judge the creative as described, not the brand's intent. Readable text printed in an image or video is part of the creative: if it names a different place or address than the label, that candidate does not match even if its caption names the requested place.

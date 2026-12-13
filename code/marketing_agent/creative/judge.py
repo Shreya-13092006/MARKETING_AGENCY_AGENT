@@ -11,7 +11,7 @@ from pathlib import Path
 
 from ..agent.model_client import ModelClient, strict_schema
 
-JUDGE_VERSION = "judge-v4"
+JUDGE_VERSION = "judge-v5"
 CTAS = ["Learn More", "Learn more", "Shop Now", "Shop now", "Book Now", "Request a demo", "Install Now", "Sign Up", "Order Now",
         "Get Offer", "Download", "Get Quote", "Apply Now", "Contact Us", "Subscribe", "Watch More", "Get Directions", "Send Message"]
 
@@ -171,7 +171,7 @@ class CreativeJudge:
         return v
 
 
-LABEL_VERSION = "label-v2"
+LABEL_VERSION = "label-v3"
 
 
 def label_schema(ad_ids: list[str]) -> dict:
