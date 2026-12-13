@@ -110,8 +110,18 @@ def write_usage(run_dir: Path | None, dest: Path):
             lines.append("No model calls were made in this run (deterministic rules-only planner).")
         cre = sorted((CODE / "runs").glob("creative-*/verdicts.json"))
         if cre:
-            tot = sum(json.loads(p.read_text())["cost"]["total_usd"] for p in cre)
-            lines += ["", f"Offline creative extraction runs: {len(cre)}, total ${tot:.4f}."]
+            runs = [(p.parent.name, json.loads(p.read_text(encoding="utf-8"))["cost"]) for p in cre]
+            tot = sum(c2["total_usd"] for _, c2 in runs)
+            lines += ["", f"Offline creative runs (`extract-creatives`): {len(runs)}, total ${tot:.4f}.", "",
+                      "| Run | Calls | USD | By purpose |", "|---|---|---|---|"]
+            for name, c2 in runs:
+                calls = sum(v["calls"] for v in c2["by_purpose"].values())
+                bp = ", ".join(f"{k} {v['calls']} (${v['usd']:.4f})" for k, v in c2["by_purpose"].items())
+                lines.append(f"| {name} | {calls} | {c2['total_usd']:.4f} | {bp or '-'} |")
+        ledger = CODE / "budget_ledger.json"
+        if ledger.exists():
+            lines += ["", f"Lifetime model spend from `budget_ledger.json`: **${json.loads(ledger.read_text(encoding='utf-8'))['lifetime_usd']:.4f}** "
+                          "(cap $15)."]
     dest.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 

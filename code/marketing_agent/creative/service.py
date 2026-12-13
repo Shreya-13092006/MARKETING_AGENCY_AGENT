@@ -42,10 +42,16 @@ def frame_detail(ctx: CaseContext, ad_id: str) -> str:
     return "high" if any(is_first_second_rule(r) or is_legible_rule(r) for r in rules) else "low"
 
 
+MEDIA_NEEDS: dict[str, dict] = {}   # rel -> {"required": [...], "detail": "low|high"}, set from the work plan
+
+
 def facts_for_ad(ctx: CaseContext, facts: CreativeFacts, ad_id: str, client=None, model: str | None = None) -> list[dict]:
     out = []
-    req, det = required_frames(ctx, ad_id), frame_detail(ctx, ad_id)
+    req0, det0 = required_frames(ctx, ad_id), frame_detail(ctx, ad_id)
     for rel in ctx.store.media_paths(ad_id):
+        plan = MEDIA_NEEDS.get(rel, {})
+        req = sorted(set(req0) | set(plan.get("required", [])))
+        det = "high" if "high" in (det0, plan.get("detail")) else "low"
         f = facts.get(rel)
         if not facts.covers(f, req, det):
             if client is not None:
@@ -63,6 +69,42 @@ def facts_for_ad(ctx: CaseContext, facts: CreativeFacts, ad_id: str, client=None
 def is_label_rule(ctx: CaseContext, c) -> bool:
     """The rule on this line comes only from the question's 'Placement approval requires ... to use <label>'."""
     return bool(ctx.params.placement_requirement) and c.limit_class != "creative_requirement"
+
+
+EXPORT_PATH = Path(__file__).resolve().parents[2] / "evaluation" / "creative_verdicts.json"
+NO_RESULT = {"no_model", "missing_facts"}
+_exported: dict | None = None
+
+
+def exported_verdicts() -> dict:
+    """Final verdicts exported after the paid run (code/evaluation/creative_verdicts.json), keyed 'case|ad|scope'.
+    Used only when the local creative cache cannot answer, so a rules-only run reproduces without it."""
+    global _exported
+    if _exported is None:
+        import json
+        _exported = json.loads(EXPORT_PATH.read_text(encoding="utf-8"))["verdicts"] if EXPORT_PATH.exists() else {}
+    return _exported
+
+
+def export_verdicts(results: dict[str, dict], meta: dict, path: Path = EXPORT_PATH) -> Path:
+    """results: {'case|ad|scope': verdict dict} -> the committed export (sorted, LF)."""
+    import json
+    keep = ("verdict", "reason", "method", "rule_core", "requirements", "not_checked", "choice")
+    out = {"meta": meta, "verdicts": {k: {f: v[f] for f in keep if f in v}
+                                      for k, v in sorted(results.items(), key=lambda kv: (int(kv[0].split("|")[0].split("_")[1]), kv[0]))}}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+    return path
+
+
+def _settle(ctx: CaseContext, c, v: dict, results: dict) -> None:
+    if v.get("method") in NO_RESULT:
+        e = exported_verdicts().get(f"{ctx.req['case_id']}|{c.m.ad_id}|{c.m.scope_id}")
+        if e:
+            v = dict(e, method=f"exported:{e.get('method')}")
+    ctx.creative_verdicts[c.key] = v["verdict"]
+    ctx.creative_notes[c.key] = v
+    results[c.key] = v
 
 
 def apply_creative_verdicts(ctx: CaseContext, facts: CreativeFacts, judge: CreativeJudge, client=None,
@@ -96,8 +138,7 @@ def apply_creative_verdicts(ctx: CaseContext, facts: CreativeFacts, judge: Creat
         else:
             vs = label_judge.judge(ctx.params.placement_requirement, group, client, judge_model, ctx.req["case_id"])
             for c in label:
-                v = vs[c.m.ad_id]
-                ctx.creative_verdicts[c.key] = v["verdict"]; ctx.creative_notes[c.key] = v; results[c.key] = v
+                _settle(ctx, c, vs[c.m.ad_id], results)
     for c in single:
         if ads is not None and c.m.ad_id not in ads:
             continue
@@ -105,8 +146,6 @@ def apply_creative_verdicts(ctx: CaseContext, facts: CreativeFacts, judge: Creat
         fl = facts_for_ad(ctx, facts, c.m.ad_id, client, facts_model)
         v = judge.judge(c.creative_rule, ad, fl, played_window(ctx, *c.key), client, judge_model, ctx.req["case_id"],
                         media_paths=ctx.store.media_paths(c.m.ad_id))
-        ctx.creative_verdicts[c.key] = v["verdict"]
-        ctx.creative_notes[c.key] = v
-        results[c.key] = v
+        _settle(ctx, c, v, results)
     ctx.recompute()
     return results

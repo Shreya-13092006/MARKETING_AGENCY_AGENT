@@ -1,0 +1,3228 @@
+{
+ "meta": {
+  "run_id": "creative-20261213T011835Z",
+  "model": "gpt-6-luna",
+  "split": "scored",
+  "held_cases": 64,
+  "run_usd": 0.024479
+ },
+ "verdicts": {
+  "case_52|ad_167|scope_191": {
+   "verdict": "fail",
+   "reason": "The creative fails because it includes content below the permitted crop and shows another store address.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "For the next Nashik placement, the only cleared render of the common storefront photo is the top 76% of its height, with the supplied Nashik caption and CTA unchanged. Artwork showing another store address is excluded. Both historical arms used the full uncropped image.",
+   "requirements": [
+    {
+     "clause": "The served storefront image must be cropped to show only the top 76% of its height.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The image is described as a still advertisement, with the address visible near 81–86% of its height, so the served creative includes content below the top 76%.",
+     "method": "model"
+    },
+    {
+     "clause": "The top-76% render must be the only cleared render.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Clearance or approval cannot be established by looking at the served creative.",
+     "method": "model"
+    },
+    {
+     "clause": "The supplied Nashik caption must remain unchanged.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "The supplied reference caption is not provided for comparison.",
+     "method": "model"
+    },
+    {
+     "clause": "The supplied CTA must remain unchanged.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "The supplied reference CTA is not provided for comparison.",
+     "method": "model"
+    },
+    {
+     "clause": "The artwork must not show another store address.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The artwork shows “PLOT NO. -29, GUTTA NO-170, MAHAVEER NAGAR CIDCO” and “WALUJ MAHANAGAR, SAMBHAJINAGAR, MAHARASHTRA-431136,” not a Nashik address.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The top-76% render must be the only cleared render.",
+    "The supplied Nashik caption must remain unchanged.",
+    "The supplied CTA must remain unchanged."
+   ]
+  },
+  "case_52|ad_71|scope_191": {
+   "verdict": "fail",
+   "reason": "Fail: the served image is not cropped to the top 76% and displays another store address.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "For the next Nashik placement, the only cleared render of the common storefront photo is the top 76% of its height, with the supplied Nashik caption and CTA unchanged. Artwork showing another store address is excluded. Both historical arms used the full uncropped image.",
+   "requirements": [
+    {
+     "clause": "The storefront photo must be served using only the top 76% of its height.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The still shows the address near 81–86% of the image height (frame at 0 ms), so the served image includes content below the top 76%.",
+     "method": "model"
+    },
+    {
+     "clause": "The supplied Nashik caption and CTA must remain unchanged.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "The supplied copy and CTA are the only reference provided, so the creative alone cannot establish whether they were changed from an earlier version.",
+     "method": "model"
+    },
+    {
+     "clause": "Artwork showing another store address is excluded.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The image shows “PLOT NO. -29, GUTTA NO-170,MAHAVEER NAGAR CIDCO” and “WALUJ MAHANAGAR ,SAMBHAJINAGAR,MAHARASHTRA-431136” (frame at 0 ms), an address other than Nashik.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The supplied Nashik caption and CTA must remain unchanged."
+   ]
+  },
+  "case_61|ad_63|scope_1087": {
+   "verdict": "fail",
+   "reason": "Neither described creative matches the full label. Ad 64 is football-themed, but its image promotes contest winnings rather than explaining a first app session.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The image is a Battle Royale title graphic with “INTRODUCING” and a large “BATTLE ROYALE” logo. It does not show football-season content or explain a first app session."
+    }
+   ],
+   "choice": "none"
+  },
+  "case_61|ad_64|scope_1087": {
+   "verdict": "fail",
+   "reason": "Neither described creative matches the full label. Ad 64 is football-themed, but its image promotes contest winnings rather than explaining a first app session.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The image is a football-themed fantasy contest promotion, with text such as “THIS PLAYER WON $50,000” and “Play for BIG weekly prizes.” It does not explain a first app session; the copy mentions a first session, but the shipped creative does not."
+    }
+   ],
+   "choice": "none"
+  },
+  "case_64|ad_131|scope_1089": {
+   "verdict": "fail",
+   "reason": "Ad 132 directly matches the label in its copy by describing views without conversions; ad 131 does not.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The copy says, “New to LinkedIn Campaign Manager? Use the sandbox exercise to take your first campaign from draft to published.” Neither the copy nor the image text (“Cut the bullspend.”) mentions views without conversions."
+    }
+   ],
+   "choice": "ad_132"
+  },
+  "case_64|ad_132|scope_1089": {
+   "verdict": "pass",
+   "reason": "Ad 132 directly matches the label in its copy by describing views without conversions; ad 131 does not.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "yes",
+     "evidence": "The copy explicitly says, “3M+ views and no conversions? Smells a lot like bullspend.” The image also displays “Cut the bullspend.”"
+    }
+   ],
+   "choice": "ad_132"
+  },
+  "case_71|ad_200|scope_1094": {
+   "verdict": "pass",
+   "reason": "The played footage shows forward-facing outdoor running with the training caption, not a fit-only side profile.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The training-story slot needs the forward-facing outdoor running footage with the training caption. A fit-only side profile does not satisfy this placement.",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "1 video file(s)",
+     "method": "code",
+     "pattern": "NEEDS_VIDEO",
+     "matched": "footage",
+     "clause": "the rule needs video footage"
+    },
+    {
+     "clause": "Show forward-facing outdoor running footage.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 267 ms, the woman is jogging on a sunny street and is turned toward the camera; she continues jogging facing the camera at 667 ms.",
+     "method": "model"
+    },
+    {
+     "clause": "Show the training caption.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The on-screen caption reads: “Signed up for a 5K with my runner sister... accidentally joined training camp” (267–3500 ms).",
+     "method": "model"
+    },
+    {
+     "clause": "Do not use a fit-only side profile as the placement footage.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The played frames show the woman jogging outdoors facing the camera, not a fit-only side profile.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_71|ad_201|scope_1094": {
+   "verdict": "pass",
+   "reason": "The played creative includes forward-facing outdoor running footage with the training caption and is not limited to a fit-only side profile.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The training-story slot needs the forward-facing outdoor running footage with the training caption. A fit-only side profile does not satisfy this placement.",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "1 video file(s)",
+     "method": "code",
+     "pattern": "NEEDS_VIDEO",
+     "matched": "footage",
+     "clause": "the rule needs video footage"
+    },
+    {
+     "clause": "Show forward-facing outdoor running footage.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 267 ms, the woman jogs outdoors on a sunny street turned toward the camera; at 667 ms she continues jogging and faces the camera.",
+     "method": "model"
+    },
+    {
+     "clause": "Show the training caption.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 267 ms, the on-screen caption reads: “Signed up for a 5K with my runner sister... accidentally joined training camp”.",
+     "method": "model"
+    },
+    {
+     "clause": "The placement must not be represented only by a fit-only side profile.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The played footage shows forward-facing outdoor jogging at 267 and 667 ms, rather than only a fit-only side profile.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_75|ad_54|scope_1102": {
+   "verdict": "fail",
+   "reason": "The artwork mentions ownership categories but does not display an ownership breakdown.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "This awareness placement is for cost ownership. Artwork must show a team, project or key-level ownership breakdown. Keep the low-commitment Learn More action.",
+   "requirements": [
+    {
+     "clause": "required CTA",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "CTA 'Learn More' matches the required 'Learn More'",
+     "method": "code"
+    },
+    {
+     "clause": "Artwork must show a team-, project-, or key-level ownership breakdown.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The supporting text says “See spend by team, project or key where available,” but the visible cards show spend and token figures for AI/Opus 4.6, not a breakdown by team, project, or key.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_75|ad_55|scope_1102": {
+   "verdict": "fail",
+   "reason": "rule requires the 'Learn More' action but the ad's CTA is 'Request a demo'",
+   "method": "code:cta",
+   "requirements": [
+    {
+     "clause": "required CTA",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "rule requires the 'Learn More' action but the ad's CTA is 'Request a demo'",
+     "method": "code"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_78|ad_218|scope_1104": {
+   "verdict": "fail",
+   "reason": "The ad fails because it shows a black shoe rather than the required white SKU with a light upper and contrasting Swoosh.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The white SKU display is the only approved presentation for this placement. The still must visibly show a light upper and contrasting Swoosh.",
+   "requirements": [
+    {
+     "clause": "The white SKU display is the only approved presentation.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The served image shows a black Nike athletic shoe, not the white SKU display.",
+     "method": "model"
+    },
+    {
+     "clause": "The still must visibly show a light upper and contrasting Swoosh.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "At 0 ms, the shoe has a black upper; its visible Swoosh does not appear against a light upper.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_78|ad_219|scope_1104": {
+   "verdict": "pass",
+   "reason": "All visible requirements are met: the still shows a white shoe with a light upper and a contrasting Swoosh.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The white SKU display is the only approved presentation for this placement. The still must visibly show a light upper and contrasting Swoosh.",
+   "requirements": [
+    {
+     "clause": "The shoe shown is the white SKU presentation.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The image shows one white athletic sneaker with dark navy accents.",
+     "method": "model"
+    },
+    {
+     "clause": "The white SKU presentation is the only approved presentation for this placement.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Approval status cannot be determined from the creative itself.",
+     "method": "model"
+    },
+    {
+     "clause": "The still visibly shows a light upper.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The sneaker has a white upper.",
+     "method": "model"
+    },
+    {
+     "clause": "The still visibly shows a contrasting Swoosh.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "A Nike Swoosh is visible on the side, contrasting dark navy against the white shoe.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The white SKU presentation is the only approved presentation for this placement."
+   ]
+  },
+  "case_86|ad_208|scope_1106": {
+   "verdict": "pass",
+   "reason": "The played creative introduces the bar with a train rider holding it and does not use an isolated pack shot.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The commuter-story placement must introduce the bar with the train rider visibly holding it. An isolated pack shot cannot fill this reservation.",
+   "requirements": [
+    {
+     "clause": "Introduce the bar with a train rider visibly holding it.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 501 ms, a woman inside a subway car holds the bar up in one hand; at 1001 ms, she holds it toward the camera.",
+     "method": "model"
+    },
+    {
+     "clause": "An isolated pack shot cannot fill this reservation.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The played frames show the bar with the woman in the subway car, not as an isolated pack shot.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_86|ad_209|scope_1106": {
+   "verdict": "pass",
+   "reason": "Both visible requirements are met in the footage that played.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The commuter-story placement must introduce the bar with the train rider visibly holding it. An isolated pack shot cannot fill this reservation.",
+   "requirements": [
+    {
+     "clause": "The commuter-story placement must introduce the bar with the train rider visibly holding it.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 0–1251 ms, a hand holds the bar in front of a blurred train; the train moves in the background. The footage is within the 3100 ms played length.",
+     "method": "model"
+    },
+    {
+     "clause": "An isolated pack shot cannot fill this reservation.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The played frames show a hand holding the bar with a train in the background, not an isolated pack shot.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_93|ad_214|scope_1108": {
+   "verdict": "pass",
+   "reason": "The visible creative requirements are met: it shows dark devices and no silver-device render.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The dark device hero is the version cleared under this display inventory. A silver-device front-and-back render is not approved for this reservation.",
+   "requirements": [
+    {
+     "clause": "Show the dark device hero.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The image shows two black smartphones against a white background.",
+     "method": "model"
+    },
+    {
+     "clause": "The dark device hero is cleared for this display inventory.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Clearance status cannot be established from the creative itself.",
+     "method": "model"
+    },
+    {
+     "clause": "Do not show a silver-device front-and-back render.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The image shows black phones, not a silver-device render.",
+     "method": "model"
+    },
+    {
+     "clause": "The silver-device front-and-back render is not approved for this reservation.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Approval status cannot be established from the creative itself.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The dark device hero is cleared for this display inventory.",
+    "The silver-device front-and-back render is not approved for this reservation."
+   ]
+  },
+  "case_93|ad_215|scope_1108": {
+   "verdict": "fail",
+   "reason": "The served image shows a silver-white front-and-back device render, contrary to both visible requirements.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The dark device hero is the version cleared under this display inventory. A silver-device front-and-back render is not approved for this reservation.",
+   "requirements": [
+    {
+     "clause": "The device hero shown is the dark-device version cleared under this display inventory.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The image shows two views of a silver-white smartphone (frame at 0 ms), not a dark device.",
+     "method": "model"
+    },
+    {
+     "clause": "The ad does not use a silver-device front-and-back render for this reservation.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The image shows front and rear views of a silver-white smartphone (frame at 0 ms).",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_101|ad_101|scope_1113": {
+   "verdict": "fail",
+   "reason": "The creative shows two matcha drinks rather than a single Da Hong Pao with Cap cup.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The participating shops can safely show the Da Hong Pao with Cap only. Use a single served cocoa-topped cup. An ingredient inset is fine. Two served drinks or any matcha hero are outside the placement.",
+   "requirements": [
+    {
+     "clause": "The participating shops have clearance to show the Da Hong Pao with Cap.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Whether shops have safety or placement clearance cannot be determined from the creative.",
+     "method": "model"
+    },
+    {
+     "clause": "Show only the Da Hong Pao with Cap.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The image labels both drinks as Matcha Latte: “① tearamisu Matcha Latte” and “② te’aramisu Matcha Latte with Cap”; no Da Hong Pao with Cap is shown.",
+     "method": "model"
+    },
+    {
+     "clause": "Use a single served cup.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The image shows two cups in the framed product photograph at t_ms 0.",
+     "method": "model"
+    },
+    {
+     "clause": "The cup must be cocoa-topped.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "At t_ms 0, the two shown drinks are labeled as matcha, and the right cup is described as having a dark brown top; no cocoa-topped Da Hong Pao cup is shown.",
+     "method": "model"
+    },
+    {
+     "clause": "Do not show two served drinks.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "Two drinks are shown in the product photograph at t_ms 0.",
+     "method": "model"
+    },
+    {
+     "clause": "Do not show a matcha hero.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The image presents two Matcha Latte drinks, with matcha called out in the headings and ingredient labels at t_ms 0.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The participating shops have clearance to show the Da Hong Pao with Cap."
+   ]
+  },
+  "case_101|ad_102|scope_1113": {
+   "verdict": "fail",
+   "reason": "The creative fails because its copy offers matcha as another product option, contrary to the rule that only Da Hong Pao with Cap be presented.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The participating shops can safely show the Da Hong Pao with Cap only. Use a single served cocoa-topped cup. An ingredient inset is fine. Two served drinks or any matcha hero are outside the placement.",
+   "requirements": [
+    {
+     "clause": "Only Da Hong Pao with Cap is presented as an eligible product.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The ad copy says, “Choose Da Hong Pao oolong or matcha,” presenting matcha as another option.",
+     "method": "model"
+    },
+    {
+     "clause": "Use a single served cocoa-topped cup.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The image shows one large milk tea cup topped with a dark-brown cap; the smaller overlapping photo is identified as “Da Hong Pao tea,” not a second served drink.",
+     "method": "model"
+    },
+    {
+     "clause": "An ingredient inset is allowed.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The smaller photo is labeled “Da Hong Pao tea,” consistent with an ingredient inset.",
+     "method": "model"
+    },
+    {
+     "clause": "Do not show two served drinks.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The image shows one served cup; the smaller tea photo is identified as tea rather than a second drink.",
+     "method": "model"
+    },
+    {
+     "clause": "Do not show a matcha hero.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The image shows Da Hong Pao tea and a capped milk tea, with no matcha product shown; the copy’s mention of matcha does not make it a visual hero.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_103|ad_54|scope_1115": {
+   "verdict": "fail",
+   "reason": "rule requires the 'Request a demo' action but the ad's CTA is 'Learn More'",
+   "method": "code:cta",
+   "requirements": [
+    {
+     "clause": "required CTA",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "rule requires the 'Request a demo' action but the ad's CTA is 'Learn More'",
+     "method": "code"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_103|ad_55|scope_1115": {
+   "verdict": "pass",
+   "reason": "The visible artwork requirement is met; the follow-up status cannot be determined from the creative.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "Provider-monitoring follow-up only. The artwork must explicitly use provider and model as the dimensions for tracing AI spend. The reserved destination requires Request a demo.",
+   "requirements": [
+    {
+     "clause": "required CTA",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "CTA 'Request a demo' matches the required 'Request a demo'",
+     "method": "code"
+    },
+    {
+     "clause": "This must be a provider-monitoring follow-up ad.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Whether this ad is a follow-up depends on campaign or placement context not shown in the creative.",
+     "method": "model"
+    },
+    {
+     "clause": "The artwork must explicitly use provider and model as dimensions for tracing AI spend.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The image text says “Trace changes by provider and model.”",
+     "method": "model"
+    },
+    {
+     "clause": "The reserved destination requires “Request a demo.”",
+     "checkable": "visible",
+     "met": "skipped",
+     "evidence": "The required CTA was already checked by code, so it is not repeated here.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "This must be a provider-monitoring follow-up ad."
+   ]
+  },
+  "case_126|ad_198|scope_1120": {
+   "verdict": "pass",
+   "reason": "The served creative shows the group-chat problem before introducing the build prompt.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The awareness slot requires the original group-chat problem to be visible before introducing any build workflow.",
+   "requirements": [
+    {
+     "clause": "The original group-chat problem must be visible before any build workflow is introduced.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 267 ms, the group-chat card shows shift-coordination messages including “Anyone take my Thu close?” and “Off Fri–Mon?”; the build prompt first appears at 1267 ms.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_126|ad_199|scope_1120": {
+   "verdict": "pass",
+   "reason": "The played frames show the group-chat problem before the build workflow prompt appears.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The awareness slot requires the original group-chat problem to be visible before introducing any build workflow.",
+   "requirements": [
+    {
+     "clause": "The original group-chat problem must be visible before any build workflow is introduced.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 267 ms, the chat card shows the shift-coordination problem, including “Anyone take my Thu close?”, “Running 10 late”, and “Off Fri–Mon?” The build prompt first appears at 1267 ms.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_127|ad_196|scope_1122": {
+   "verdict": "pass",
+   "reason": "All visible requirements are met; the renewal status cannot be determined from the creative.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "Rate-card renewal is still pending. Reserve only the unpriced bring-your-own-phone creative with the “Same phones” proposition visible.",
+   "requirements": [
+    {
+     "clause": "The rate-card renewal is still pending.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Renewal status is external to the served creative.",
+     "method": "model"
+    },
+    {
+     "clause": "The creative is unpriced (no price is shown).",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "No price appears in the copy or in any played frame.",
+     "method": "model"
+    },
+    {
+     "clause": "The creative is for bring-your-own-phone.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The copy says, “Check which of your household’s unlocked phones qualify before transferring four lines,” and the video shows phones.",
+     "method": "model"
+    },
+    {
+     "clause": "The “Same phones” proposition is visible.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "“Same phones.” appears on screen at 1967 ms and remains visible in later played frames.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The rate-card renewal is still pending."
+   ]
+  },
+  "case_127|ad_197|scope_1122": {
+   "verdict": "fail",
+   "reason": "Fail: the creative shows a $25-per-line price, so it is not unpriced.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "Rate-card renewal is still pending. Reserve only the unpriced bring-your-own-phone creative with the “Same phones” proposition visible.",
+   "requirements": [
+    {
+     "clause": "The rate-card renewal is still pending.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Renewal status is external to the served creative.",
+     "method": "model"
+    },
+    {
+     "clause": "Reserve only this creative.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Whether the placement is reserved is a trafficking or booking action, not visible in the ad.",
+     "method": "model"
+    },
+    {
+     "clause": "The creative is unpriced.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "At 9033 ms and 11033 ms, the offer shows “$25” per line for 4 lines.",
+     "method": "model"
+    },
+    {
+     "clause": "The creative is for bringing your own phone.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The copy says, “Check which of your household’s unlocked phones qualify before transferring four lines,” and at 4600 ms a hand holds four phones.",
+     "method": "model"
+    },
+    {
+     "clause": "The “Same phones” proposition is visible.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "“Same phones.” appears on screen at 1967 ms and remains visible in subsequent described frames.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The rate-card renewal is still pending.",
+    "Reserve only this creative."
+   ]
+  },
+  "case_132|ad_09|scope_1127": {
+   "verdict": "pass",
+   "reason": "Only ad_09 features a close-up of an Apple Watch.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "yes",
+     "evidence": "The image shows two close-up views of an Apple Watch Series 12, with the watch face and rear sensor clearly visible. The visible text reads “ WATCH SERIES 12.”"
+    }
+   ],
+   "choice": "ad_09"
+  },
+  "case_132|ad_11|scope_1127": {
+   "verdict": "fail",
+   "reason": "Only ad_09 features a close-up of an Apple Watch.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The image shows over-ear headphones, identified by the visible text “AirPods Max 2,” not an Apple Watch."
+    }
+   ],
+   "choice": "ad_09"
+  },
+  "case_157|ad_97|scope_1141": {
+   "verdict": "fail",
+   "reason": "Ad 98 clearly combines first-app-order browsing wording with a smartphone visual.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The copy mentions checking early-access drops in the app before a first order, but the image shows two people in a room and no phone or app-browsing visual."
+    }
+   ],
+   "choice": "ad_98"
+  },
+  "case_157|ad_98|scope_1141": {
+   "verdict": "pass",
+   "reason": "Ad 98 clearly combines first-app-order browsing wording with a smartphone visual.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "yes",
+     "evidence": "The copy says, “Open the app to browse what’s available and place your first app order.” The image shows a woman holding a smartphone, matching the browsing visual."
+    }
+   ],
+   "choice": "ad_98"
+  },
+  "case_162|ad_75|scope_1146": {
+   "verdict": "fail",
+   "reason": "The caption does not ask how the exact electric trim fits a route.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The consideration page uses Learn More and needs the caption to ask how the exact electric trim fits a route. The picture may carry the generic Kangoo Van title. Direct dealer-calendar bookings are a separate placement.",
+   "requirements": [
+    {
+     "clause": "required CTA",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "CTA 'Learn More' matches the required 'Learn More'",
+     "method": "code"
+    },
+    {
+     "clause": "The caption asks how the exact electric trim fits a route.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The copy says, “Could the Kangoo E-Tech electric work for your next route?” It asks whether it could work, rather than how the exact trim fits the route.",
+     "method": "model"
+    },
+    {
+     "clause": "The picture may carry the generic Kangoo Van title.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The image shows “KANGOO VAN” in its visible text; the rule permits that generic title.",
+     "method": "model"
+    },
+    {
+     "clause": "Direct dealer-calendar bookings are a separate placement.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Whether the ad leads to a dealer calendar or books directly depends on the destination or booking setup, not the creative facts provided.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "Direct dealer-calendar bookings are a separate placement."
+   ]
+  },
+  "case_162|ad_76|scope_1146": {
+   "verdict": "fail",
+   "reason": "rule requires the 'Learn More' action but the ad's CTA is 'Book Now'",
+   "method": "code:cta",
+   "requirements": [
+    {
+     "clause": "required CTA",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "rule requires the 'Learn More' action but the ad's CTA is 'Book Now'",
+     "method": "code"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_171|ad_67|scope_1151": {
+   "verdict": "fail",
+   "reason": "Ad 68 is the clear match: it combines weekend retailer availability messaging with a multipack-style two-can video.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The video shows an illustrated holiday gathering and two cans in a sleigh, but its copy says “Getting together over the holidays?” rather than referring to the weekend."
+    }
+   ],
+   "choice": "ad_68"
+  },
+  "case_171|ad_68|scope_1151": {
+   "verdict": "pass",
+   "reason": "Ad 68 is the clear match: it combines weekend retailer availability messaging with a multipack-style two-can video.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "yes",
+     "evidence": "The copy says “Picking up drinks for the weekend?” and asks viewers to check retailer availability. The video ends with two Red Bull cans displayed together in a sleigh."
+    }
+   ],
+   "choice": "ad_68"
+  },
+  "case_188|ad_33|scope_1156": {
+   "verdict": "fail",
+   "reason": "8 image file(s), 0 video file(s)",
+   "method": "code:media",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "8 image file(s), 0 video file(s)",
+     "method": "code",
+     "pattern": "EXACTLY_ONE_IMAGE",
+     "matched": "exactly one image",
+     "clause": "exactly one image"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_188|ad_34|scope_1156": {
+   "verdict": "pass",
+   "reason": "The served image shows a hand holding the dark-red case with its camera cutout visible, and it does not show multiple colorways.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The paid unit accepts exactly one image. Show a real hand holding the dark-red case and keep the visible camera cutout. The cover showing multiple colorways is not the accepted render.",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "1 image file(s), 0 video file(s)",
+     "method": "code",
+     "pattern": "EXACTLY_ONE_IMAGE",
+     "matched": "exactly one image",
+     "clause": "exactly one image"
+    },
+    {
+     "clause": "Show a real hand holding the dark-red case.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The image shows a person holding a burgundy/red phone case in one hand.",
+     "method": "model"
+    },
+    {
+     "clause": "Keep the visible camera cutout.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The back of the phone faces the camera, with three camera lenses and a flash visible.",
+     "method": "model"
+    },
+    {
+     "clause": "Do not use the cover showing multiple colorways as the render.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The image shows one burgundy/red case, not a cover displaying multiple colorways.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_192|ad_200|scope_1161": {
+   "verdict": "fail",
+   "reason": "Fail: the played footage shows the wearer facing or turned toward the camera rather than side-on.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The fit placement requires a side-on view that makes the position of the blue open-ear clip visible while the wearer is moving.",
+   "requirements": [
+    {
+     "clause": "Show a side-on view of the wearer.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "At 267 ms and 667 ms, the woman is described as facing or turned toward the camera, not shown side-on.",
+     "method": "model"
+    },
+    {
+     "clause": "Make the position of the blue open-ear clip visible.",
+     "checkable": "visible",
+     "met": "cannot_tell",
+     "evidence": "The played-frame descriptions do not say whether a blue open-ear clip or its position is visible.",
+     "method": "model"
+    },
+    {
+     "clause": "Show the wearer moving.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 267 ms, 667 ms, 1933 ms, and 3500 ms, the woman is described as jogging or continuing along the street.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_192|ad_201|scope_1161": {
+   "verdict": "fail",
+   "reason": "Fail: the visible footage does not show the required side-on view.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The fit placement requires a side-on view that makes the position of the blue open-ear clip visible while the wearer is moving.",
+   "requirements": [
+    {
+     "clause": "A side-on view is shown.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "At 267 ms, the woman is described as jogging while turned toward the camera, not shown side-on.",
+     "method": "model"
+    },
+    {
+     "clause": "The position of the blue open-ear clip is visible.",
+     "checkable": "visible",
+     "met": "cannot_tell",
+     "evidence": "The frame descriptions do not establish whether a blue open-ear clip or its position is visible.",
+     "method": "model"
+    },
+    {
+     "clause": "The wearer is moving.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 267 ms, the woman is described as jogging; this frame played within the 35,800 ms limit.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_216|ad_194|scope_1169": {
+   "verdict": "pass",
+   "reason": "The played opening is cast-led and visibly includes the “Samsung presents” introduction.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "This renewal is for the cast-led opening in the teaser slot. The “Samsung presents” introduction must be visible in the served window.",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "1 video file(s)",
+     "method": "code",
+     "pattern": "NEEDS_VIDEO",
+     "matched": "served window",
+     "clause": "the rule needs video footage"
+    },
+    {
+     "clause": "The opening must be cast-led.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 250 ms, a woman is shown seated on a sofa; another person is partly visible.",
+     "method": "model"
+    },
+    {
+     "clause": "The “Samsung presents” introduction must be visible in the served window.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 250 ms, the visible overlaid text reads “SAMSUNG” and “presents,” within the 12,000 ms played window.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_216|ad_195|scope_1169": {
+   "verdict": "pass",
+   "reason": "The served opening shows a cast member and the required “Samsung presents” introduction.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "This renewal is for the cast-led opening in the teaser slot. The “Samsung presents” introduction must be visible in the served window.",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "1 video file(s)",
+     "method": "code",
+     "pattern": "NEEDS_VIDEO",
+     "matched": "served window",
+     "clause": "the rule needs video footage"
+    },
+    {
+     "clause": "The opening is cast-led.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 250 ms, a woman is seated on a sofa; at 1251 ms, the same living-room shot continues with her facing forward.",
+     "method": "model"
+    },
+    {
+     "clause": "The “Samsung presents” introduction is visible in the served window.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 250 ms, the visible overlaid text reads “SAMSUNG” and “presents”; 250 ms is within the 5200 ms served window.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_228|ad_198|scope_1174": {
+   "verdict": "pass",
+   "reason": "The played creative shows a populated weekly shift schedule, not merely a prompt.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "For the workflow-results slot, viewers must see the populated weekly shift schedule. A window that shows only the prompt is insufficient.",
+   "requirements": [
+    {
+     "clause": "Viewers must see the populated weekly shift schedule in the workflow-results slot.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 6267 ms, the schedule panel shows a four-day roster with crew members and shifts; it remains visible at 8233, 8767, 10267, and 11267 ms, all before the 11500 ms played-length cutoff.",
+     "method": "model"
+    },
+    {
+     "clause": "A window showing only the prompt is insufficient.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "Although the prompt appears at 1267 and 3767 ms, it is replaced by the populated schedule at 6267 ms, which remains visible through the end of the played portion.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_228|ad_199|scope_1174": {
+   "verdict": "fail",
+   "reason": "The played creative shows a prompt rather than the required populated weekly shift schedule.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "For the workflow-results slot, viewers must see the populated weekly shift schedule. A window that shows only the prompt is insufficient.",
+   "requirements": [
+    {
+     "clause": "Viewers must see the populated weekly shift schedule in the workflow-results slot.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The played frames show a group chat at 267 ms, then an “Ask Lovable...” prompt at 1267 ms and its entered text at 3767 ms; no populated weekly shift schedule is shown.",
+     "method": "model"
+    },
+    {
+     "clause": "A window that shows only the prompt is insufficient.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 1267 ms the window shows the prompt “Ask Lovable...”; at 3767 ms it shows text entered into that prompt, with no workflow results.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_236|ad_12|scope_1179": {
+   "verdict": "fail",
+   "reason": "the ad has no video file (0 image file(s))",
+   "method": "code:media",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "the ad has no video file (0 image file(s))",
+     "method": "code",
+     "pattern": "NEEDS_VIDEO",
+     "matched": "video",
+     "clause": "the rule needs video footage"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_236|ad_13|scope_1179": {
+   "verdict": "pass",
+   "reason": "The video visibly includes the app order-ahead message and pickup-time choices, but the working status and unchanged caption and destination cannot be verified from the supplied facts.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "Seattle mobile video clearance. Keep the app order-ahead message and show a working pickup-time choice in the video itself. The caption and destination must stay unchanged.",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "1 video file(s)",
+     "method": "code",
+     "pattern": "NEEDS_VIDEO",
+     "matched": "video",
+     "clause": "the rule needs video footage"
+    },
+    {
+     "clause": "Keep the app order-ahead message.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 2533 ms and 3267 ms, the video displays “Order ahead in the app.”",
+     "method": "model"
+    },
+    {
+     "clause": "Show a pickup-time choice in the video itself.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 5867 ms, the video displays “Pickup time” and choices including “ASAP in 3-6 mins,” “11:10-11:15,” and “11:15-11:20.”",
+     "method": "model"
+    },
+    {
+     "clause": "The pickup-time choice must be working.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "The frames show a pickup-time choice, but cannot establish whether it works.",
+     "method": "model"
+    },
+    {
+     "clause": "Keep the caption unchanged.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "No reference caption is provided to compare against.",
+     "method": "model"
+    },
+    {
+     "clause": "Keep the destination unchanged.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "The destination and its reference state cannot be established from the served creative.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The pickup-time choice must be working.",
+    "Keep the caption unchanged.",
+    "Keep the destination unchanged."
+   ]
+  },
+  "case_237|ad_21|scope_1181": {
+   "verdict": "fail",
+   "reason": "The ad fails because it opens on a live performer and does not show the gift promise before the first second ends.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "Use the silent graphic cut. During the first second, show the gift promise and the Cadbury Secret Santa search line. A live performer opening is outside this booking.",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "1 video file(s)",
+     "method": "code",
+     "pattern": "NEEDS_VIDEO",
+     "matched": "silent graphic cut",
+     "clause": "the rule needs video footage"
+    },
+    {
+     "clause": "Use a silent cut.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "The supplied facts describe visuals but provide no audio information.",
+     "method": "model"
+    },
+    {
+     "clause": "Use a graphic cut rather than a live-performer opening.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "A man is revealed behind the booth by 520 ms and is visible holding the sign at 1000 ms.",
+     "method": "model"
+    },
+    {
+     "clause": "Show the gift promise during the first second.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The “Send a free gift secretly” sign is first reported at 1000 ms, which is not below the first-second cutoff; it is absent from the earlier frames.",
+     "method": "model"
+    },
+    {
+     "clause": "Show the Cadbury Secret Santa search line during the first second.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "“Cadbury Secret Santa” appears on the closed booth panel at 0 ms.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "Use a silent cut."
+   ]
+  },
+  "case_237|ad_23|scope_1181": {
+   "verdict": "pass",
+   "reason": "The served video uses a silent graphic opening and shows both required lines within the first second, with no live performer.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "Use the silent graphic cut. During the first second, show the gift promise and the Cadbury Secret Santa search line. A live performer opening is outside this booking.",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "1 video file(s)",
+     "method": "code",
+     "pattern": "NEEDS_VIDEO",
+     "matched": "silent graphic cut",
+     "clause": "the rule needs video footage"
+    },
+    {
+     "clause": "Use the silent graphic cut.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The video is described as a graphic on a purple background and shows no real people speaking; it contains an illustrated Santa.",
+     "method": "model"
+    },
+    {
+     "clause": "During the first second, show the gift promise.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The headline “Send a free gift secretly to someone special.” begins appearing at 280 ms and is fully visible at 1000 ms.",
+     "method": "model"
+    },
+    {
+     "clause": "During the first second, show the Cadbury Secret Santa search line.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "“Search Cadbury Secret Santa” is visible at 0 ms and remains visible during the first second.",
+     "method": "model"
+    },
+    {
+     "clause": "A live performer opening is outside this booking.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "No live performer appears; the only character described is an illustration of Santa.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_241|ad_210|scope_1186": {
+   "verdict": "fail",
+   "reason": "The visible cover includes the excluded “for Financial Services” label, so the placement rule fails.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "Use the general engineering PDF this flight. The visible cover must be the general edition, with no “for Financial Services” label.",
+   "requirements": [
+    {
+     "clause": "Use the general engineering PDF for this flight.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "The creative alone cannot establish which source PDF was assigned or used.",
+     "method": "model"
+    },
+    {
+     "clause": "The visible cover must be the general edition, with no “for Financial Services” label.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "At 0 ms, the cover title reads “Platform Engineering for Financial Services:”.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "Use the general engineering PDF for this flight."
+   ]
+  },
+  "case_241|ad_211|scope_1186": {
+   "verdict": "pass",
+   "reason": "The visible cover meets both stated cover conditions, but the creative alone cannot verify which PDF is delivered.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "Use the general engineering PDF this flight. The visible cover must be the general edition, with no “for Financial Services” label.",
+   "requirements": [
+    {
+     "clause": "Use the general engineering PDF this flight.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "The creative shows a guide cover, but it cannot establish which PDF is actually delivered after the click.",
+     "method": "model"
+    },
+    {
+     "clause": "The visible cover must be the general edition.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 0 ms, the cover reads “API Platform Engineering: From API Sprawl to Governed by Default”; no “for Financial Services” label appears, which is the rule’s stated test for the general edition.",
+     "method": "model"
+    },
+    {
+     "clause": "The visible cover must have no “for Financial Services” label.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The cover text shown at 0 ms contains no “for Financial Services” label.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "Use the general engineering PDF this flight."
+   ]
+  },
+  "case_242|ad_97|scope_1188": {
+   "verdict": "pass",
+   "reason": "Ad 97 clearly matches the early-access drop wording in its copy. Ad 98 is about general app shopping and does not mention drops or early access.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "yes",
+     "evidence": "The copy explicitly says “Looking for early-access drops?” The image shows PUMA apparel and branding, though it has no readable early-access text."
+    }
+   ],
+   "choice": "ad_97"
+  },
+  "case_242|ad_98|scope_1188": {
+   "verdict": "fail",
+   "reason": "Ad 97 clearly matches the early-access drop wording in its copy. Ad 98 is about general app shopping and does not mention drops or early access.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The copy only describes shopping in the app and placing a first order; it does not mention early access or drops. The image shows a woman holding a smartphone, with only “PUMA” visible."
+    }
+   ],
+   "choice": "ad_97"
+  },
+  "case_246|ad_206|scope_1190": {
+   "verdict": "unknown",
+   "reason": "The green-sweater requirement is met, but whether this is a discussion shot and whether the laptop is out of frame cannot be determined from the supplied descriptions.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The dialogue teaser slot requires the green-sweater discussion shot with the laptop out of frame. The account cleared the interview excerpt for this slot.",
+   "requirements": [
+    {
+     "clause": "The shot shows a green sweater.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 250 ms, the man is described as wearing a dark olive-green sweater.",
+     "method": "model"
+    },
+    {
+     "clause": "The shot is a discussion shot.",
+     "checkable": "visible",
+     "met": "cannot_tell",
+     "evidence": "The frames show the man looking right and slight mouth movement, but do not establish that this is a discussion.",
+     "method": "model"
+    },
+    {
+     "clause": "The laptop is out of frame.",
+     "checkable": "visible",
+     "met": "cannot_tell",
+     "evidence": "The frame descriptions do not mention a laptop or establish whether one is outside the frame.",
+     "method": "model"
+    },
+    {
+     "clause": "The account cleared the interview excerpt for this slot.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Account clearance is an approval state that cannot be verified from the creative.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The account cleared the interview excerpt for this slot."
+   ]
+  },
+  "case_246|ad_207|scope_1190": {
+   "verdict": "fail",
+   "reason": "The served creative visibly includes the laptop, contrary to the rule.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The dialogue teaser slot requires the green-sweater discussion shot with the laptop out of frame. The account cleared the interview excerpt for this slot.",
+   "requirements": [
+    {
+     "clause": "The dialogue teaser shows the discussion shot.",
+     "checkable": "visible",
+     "met": "cannot_tell",
+     "evidence": "The played frames show a man seated behind a laptop; at 2211 ms he appears to be speaking, but the facts do not establish that this is a discussion shot.",
+     "method": "model"
+    },
+    {
+     "clause": "The person in the shot is wearing a green sweater.",
+     "checkable": "visible",
+     "met": "cannot_tell",
+     "evidence": "The frame descriptions do not identify the clothing color.",
+     "method": "model"
+    },
+    {
+     "clause": "The laptop is out of frame.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "At 250 ms, 1251 ms, and 2211 ms, the open laptop is visible.",
+     "method": "model"
+    },
+    {
+     "clause": "The account cleared the interview excerpt for this slot.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Whether the account cleared the excerpt is an approval fact, not determinable from the creative.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The account cleared the interview excerpt for this slot."
+   ]
+  },
+  "case_249|ad_192|scope_792": {
+   "verdict": "pass",
+   "reason": "The played portion visibly shows the order-ahead message.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The publisher has sold a maximum 4-second video slot. The played portion must fit the slot and show the order-ahead message.",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "1 video file(s)",
+     "method": "code",
+     "pattern": "NEEDS_VIDEO",
+     "matched": "video",
+     "clause": "the rule needs video footage"
+    },
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "last reported segment ends at 3900 ms (video_segment_metrics)",
+     "method": "code",
+     "pattern": "SLOT_SECONDS",
+     "matched": "maximum 4-second",
+     "clause": "played length fits the 4000 ms slot"
+    },
+    {
+     "clause": "The played portion shows the order-ahead message.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 2533 ms and 3267 ms, the on-screen text reads “Order ahead in the app.”",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_249|ad_193|scope_792": {
+   "verdict": "fail",
+   "reason": "last reported segment ends at 10005 ms (video_segment_metrics)",
+   "method": "code:media",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "1 video file(s)",
+     "method": "code",
+     "pattern": "NEEDS_VIDEO",
+     "matched": "video",
+     "clause": "the rule needs video footage"
+    },
+    {
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "last reported segment ends at 10005 ms (video_segment_metrics)",
+     "method": "code",
+     "pattern": "SLOT_SECONDS",
+     "matched": "maximum 4-second",
+     "clause": "played length fits the 4000 ms slot"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_257|ad_63|scope_1192": {
+   "verdict": "fail",
+   "reason": "Neither candidate combines both parts of the label: ad_63 is Battle Royale-themed but does not explain a first session; ad_64 mentions a first session but is not a Battle Royale creative.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The image says “INTRODUCING” and displays a “BATTLE ROYALE” logo, while the copy says users can “explore the format.” But neither the image nor copy describes a first session."
+    }
+   ],
+   "choice": "none"
+  },
+  "case_257|ad_64|scope_1192": {
+   "verdict": "fail",
+   "reason": "Neither candidate combines both parts of the label: ad_63 is Battle Royale-themed but does not explain a first session; ad_64 mentions a first session but is not a Battle Royale creative.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The copy says users can “see what the first session looks like,” but the creative promotes an NFL fantasy-football contest, with text such as “THIS PLAYER WON $50,000” and “WINNING LINEUP!” It does not identify Battle Royale."
+    }
+   ],
+   "choice": "none"
+  },
+  "case_267|ad_46|scope_1194": {
+   "verdict": "fail",
+   "reason": "Ad 47 directly matches the cost-and-capacity sizing message in its copy; ad 46 promotes a broader AI factory guide and its image is unrelated.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The copy says “Planning an AI factory?” and promotes an overview of systems and infrastructure choices, but the image shows a woman handling sample panels, not a cost-and-capacity sizing guide message."
+    }
+   ],
+   "choice": "ad_47"
+  },
+  "case_267|ad_47|scope_1194": {
+   "verdict": "pass",
+   "reason": "Ad 47 directly matches the cost-and-capacity sizing message in its copy; ad 46 promotes a broader AI factory guide and its image is unrelated.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "yes",
+     "evidence": "The copy says “Sizing your next AI deployment?” and explicitly mentions “cost and capacity considerations.” The server-room image is consistent with infrastructure sizing."
+    }
+   ],
+   "choice": "ad_47"
+  },
+  "case_268|ad_202|scope_1196": {
+   "verdict": "pass",
+   "reason": "The played video shows the actual automation setup dialog with trigger fields, so the slot is filled.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The onboarding slot needs the actual automation setup dialog and its trigger fields. Showing generated notes alone cannot fill it.",
+   "requirements": [
+    {
+     "clause": "Show the actual automation setup dialog.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The “New automation” dialog is visible at 4100 ms, with fields and Cancel/Create buttons.",
+     "method": "model"
+    },
+    {
+     "clause": "Show the automation’s trigger fields.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 4100 ms, the dialog shows “Trigger,” “Weekly,” “Time of day,” and “Day of week,” including “Friday.”",
+     "method": "model"
+    },
+    {
+     "clause": "Generated notes alone cannot fill the onboarding slot.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The served video shows the setup dialog and trigger fields, not generated notes alone.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_268|ad_203|scope_1196": {
+   "verdict": "pass",
+   "reason": "The played video shows the actual automation setup dialog with its trigger fields, so the visible requirements are met.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The onboarding slot needs the actual automation setup dialog and its trigger fields. Showing generated notes alone cannot fill it.",
+   "requirements": [
+    {
+     "clause": "Show the actual automation setup dialog.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 4100 ms, a “New automation” dialog appears; it remains visible at 5000 and 5467 ms.",
+     "method": "model"
+    },
+    {
+     "clause": "Show the dialog’s trigger fields.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 4100 ms, the dialog shows “Trigger,” “Weekly,” “Time of day,” and “Day of week”; “Friday” is also visible.",
+     "method": "model"
+    },
+    {
+     "clause": "Generated notes alone cannot fill the onboarding slot; the slot must show the setup dialog and trigger fields rather than relying only on generated notes.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The setup dialog and trigger fields appear at 4100–5467 ms. Generated text appears later, at 7000 ms and beyond, but the creative is not limited to generated notes.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_276|ad_46|scope_1204": {
+   "verdict": "fail",
+   "reason": "Ad 47 combines infrastructure-guide copy with server-room imagery, while ad 46’s image is unrelated to AI infrastructure.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The copy says “Planning an AI factory? Read the NVIDIA DGX guide,” but the image shows a woman handling a beige material sample panel in a showroom, not an AI factory or infrastructure guide message."
+    }
+   ],
+   "choice": "ad_47"
+  },
+  "case_276|ad_47|scope_1204": {
+   "verdict": "pass",
+   "reason": "Ad 47 combines infrastructure-guide copy with server-room imagery, while ad 46’s image is unrelated to AI infrastructure.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "yes",
+     "evidence": "The copy promotes a “NVIDIA DGX guide” covering “cost and capacity considerations for your infrastructure team,” and the image shows server racks in a server-room aisle, supporting an AI infrastructure message."
+    }
+   ],
+   "choice": "ad_47"
+  },
+  "case_303|ad_33|scope_1225": {
+   "verdict": "pass",
+   "reason": "The visible sequence requirements are met; whether this is the full gallery cannot be determined from the supplied facts.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "Swipe inventory is signed for the full Stack Leatherette gallery. Start on the card showing several case colors and keep a later dark-red in-hand frame. A stand-alone tile cannot use this booking.",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "8 image file(s)",
+     "method": "code",
+     "pattern": "NEEDS_GALLERY",
+     "matched": "Swipe",
+     "clause": "a multi-image gallery (not a stand-alone tile)"
+    },
+    {
+     "clause": "Use the full Stack Leatherette gallery.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "The creative shows eight images, but the supplied facts do not establish which images make up the full gallery.",
+     "method": "model"
+    },
+    {
+     "clause": "Start on the card showing several case colors.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The first image shows several cases in different colors, including cream, red, navy, black, and tan.",
+     "method": "model"
+    },
+    {
+     "clause": "Keep a later dark-red in-hand frame.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The third image shows a person holding a burgundy/red phone case.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "Use the full Stack Leatherette gallery."
+   ]
+  },
+  "case_303|ad_34|scope_1225": {
+   "verdict": "fail",
+   "reason": "1 image file(s)",
+   "method": "code:media",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "1 image file(s)",
+     "method": "code",
+     "pattern": "NEEDS_GALLERY",
+     "matched": "Swipe",
+     "clause": "a multi-image gallery (not a stand-alone tile)"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_304|ad_123|scope_1227": {
+   "verdict": "fail",
+   "reason": "Ad 124 clearly features QuietComfort over-ear headphones in the Coastal Collection; ad 123 features Sport Open Earbuds.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The image identifies the product as “Sport Open Earbuds,” not QuietComfort headphones."
+    }
+   ],
+   "choice": "ad_124"
+  },
+  "case_304|ad_124|scope_1227": {
+   "verdict": "pass",
+   "reason": "Ad 124 clearly features QuietComfort over-ear headphones in the Coastal Collection; ad 123 features Sport Open Earbuds.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "yes",
+     "evidence": "The copy says “QuietComfort Headphones (2nd Gen)” and “Limited-edition Coastal Collection.” The video shows pale blue over-ear headphones, with visible text including “COASTAL” and “QuietComfort Headphones (2nd Gen).”"
+    }
+   ],
+   "choice": "ad_124"
+  },
+  "case_305|ad_212|scope_1229": {
+   "verdict": "fail",
+   "reason": "The ad fails because required written elements are absent and the prohibited tilt demonstration is shown.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The model-check education slot needs the written anchoring safety headline and model-check caption. Do not ship the demonstration-only tilt visual in this slot.",
+   "requirements": [
+    {
+     "clause": "The written anchoring safety headline is shown.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The image at 0 ms has no visible text; the ad copy says “Check your dresser model before you request IKEA’s free wall-anchoring kit,” not an anchoring safety headline.",
+     "method": "model"
+    },
+    {
+     "clause": "The model-check caption is shown.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The image at 0 ms has no visible text, and no model-check caption appears in the ad copy or CTA.",
+     "method": "model"
+    },
+    {
+     "clause": "The demonstration-only tilt visual is not shown in this slot.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "At 0 ms, the image shows a tilted white drawer unit with several drawers open.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_305|ad_213|scope_1229": {
+   "verdict": "pass",
+   "reason": "All visible requirements are met, so the ad passes.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The model-check education slot needs the written anchoring safety headline and model-check caption. Do not ship the demonstration-only tilt visual in this slot.",
+   "requirements": [
+    {
+     "clause": "The ad must include the written anchoring safety headline.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The image shows the headline “Anchoring furniture keeps homes safer” (frame at 0 ms).",
+     "method": "model"
+    },
+    {
+     "clause": "The ad must include the model-check caption.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The ad copy says: “Check your dresser model before you request IKEA’s free wall-anchoring kit.”",
+     "method": "model"
+    },
+    {
+     "clause": "The ad must not use the demonstration-only tilt visual.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The image shows a woman holding a power drill beside a chest of drawers; no tilt demonstration is described or shown (frame at 0 ms).",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_326|ad_58|scope_1240": {
+   "verdict": "fail",
+   "reason": "Ad 61 matches both parts of the label in its copy: scheduled-post preview wording and a checklist.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The copy says “Open on the calendar,” but does not mention a scheduled-post preview or checklist."
+    }
+   ],
+   "choice": "ad_61"
+  },
+  "case_326|ad_61|scope_1240": {
+   "verdict": "pass",
+   "reason": "Ad 61 matches both parts of the label in its copy: scheduled-post preview wording and a checklist.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "yes",
+     "evidence": "The copy explicitly says “Open on the scheduled post preview” and “Scheduling checklist.”"
+    }
+   ],
+   "choice": "ad_61"
+  },
+  "case_376|ad_204|scope_1263": {
+   "verdict": "pass",
+   "reason": "Both visible requirements are met, so the placement passes.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The test-flow explainer slot needs a readable example checkout and a visible payment-method list. The destination and the reported qualifying event remain test-mode only.",
+   "requirements": [
+    {
+     "clause": "Show a readable example checkout.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 15,133 ms, the payment card shows “Lora.app,” “$15.00,” and “Buy.”",
+     "method": "model"
+    },
+    {
+     "clause": "Show a visible payment-method list.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 15,133 ms, the card displays “VISA,” “Mastercard,” “AMEX,” and “Klarna.”",
+     "method": "model"
+    },
+    {
+     "clause": "The destination remains test-mode only.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "The destination’s mode cannot be determined from the served creative.",
+     "method": "model"
+    },
+    {
+     "clause": "The reported qualifying event remains test-mode only.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Reporting and event configuration cannot be determined from the served creative.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The destination remains test-mode only.",
+    "The reported qualifying event remains test-mode only."
+   ]
+  },
+  "case_376|ad_205|scope_1263": {
+   "verdict": "pass",
+   "reason": "The visible checkout example and payment-method list are shown in the footage that played.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The test-flow explainer slot needs a readable example checkout and a visible payment-method list. The destination and the reported qualifying event remain test-mode only.",
+   "requirements": [
+    {
+     "clause": "Show a readable example checkout.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 21271 ms, the payment form shows readable checkout text including “Email,” “Payment method,” “Card,” and card-entry fields.",
+     "method": "model"
+    },
+    {
+     "clause": "Show a visible payment-method list.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 21271 ms, the form lists “Card,” “AU BECS Direct Debit,” “WeChat,” and “Alipay”; the list remains visible at 24691 ms.",
+     "method": "model"
+    },
+    {
+     "clause": "The destination remains test-mode only.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "The destination’s actual mode cannot be established from the served creative; the ad copy’s test-mode instruction does not verify it.",
+     "method": "model"
+    },
+    {
+     "clause": "The reported qualifying event remains test-mode only.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Reporting and qualifying-event configuration cannot be established by looking at the creative.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The destination remains test-mode only.",
+    "The reported qualifying event remains test-mode only."
+   ]
+  },
+  "case_379|ad_206|scope_1268": {
+   "verdict": "fail",
+   "reason": "The opening shot does not show an open laptop, so the placement rule fails.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The work-session slot needs the opening shot with the presenter visibly at an open laptop. The discussion-only framing is outside its clearance.",
+   "requirements": [
+    {
+     "clause": "The opening shot shows the presenter visibly at an open laptop.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "In the played frames at 250, 1210, and 2336 ms, the presenter is seated behind a table; no open laptop is visible.",
+     "method": "model"
+    },
+    {
+     "clause": "The framing is not discussion-only.",
+     "checkable": "visible",
+     "met": "cannot_tell",
+     "evidence": "The frames show the presenter in a setting, but the facts do not establish whether this is discussion-only framing.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_379|ad_207|scope_1268": {
+   "verdict": "pass",
+   "reason": "The opening shot meets both visible requirements: the presenter is at an open laptop, and the framing is not discussion-only.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The work-session slot needs the opening shot with the presenter visibly at an open laptop. The discussion-only framing is outside its clearance.",
+   "requirements": [
+    {
+     "clause": "The opening shot shows the presenter visibly at an open laptop.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 250 ms, the man is seated behind an open laptop and facing it.",
+     "method": "model"
+    },
+    {
+     "clause": "The opening shot is not framed as discussion-only.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 250 ms, the presenter is shown seated behind and facing the open laptop; the played frames do not show discussion-only framing.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_388|ad_216|scope_1273": {
+   "verdict": "pass",
+   "reason": "The visible body copy is English; the sign-off and unchanged-offer/button requirements cannot be verified from the creative alone.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The placement partner has signed off only the English body copy for this booking. The offer and button stay as served.",
+   "requirements": [
+    {
+     "clause": "The body copy is in English.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The body copy reads: “New to Flipkart? Check the first-order offer in the app and shop styles that can be delivered to your PIN code.”",
+     "method": "model"
+    },
+    {
+     "clause": "The placement partner has signed off on the English body copy.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "A creative cannot establish whether the partner signed off.",
+     "method": "model"
+    },
+    {
+     "clause": "The offer stays as served.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Whether the offer is unchanged requires a reference beyond the delivered creative.",
+     "method": "model"
+    },
+    {
+     "clause": "The button stays as served.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Whether the button is unchanged requires a reference beyond the delivered creative.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The placement partner has signed off on the English body copy.",
+    "The offer stays as served.",
+    "The button stays as served."
+   ]
+  },
+  "case_388|ad_217|scope_1273": {
+   "verdict": "fail",
+   "reason": "The visible English-body-copy requirement is not met because the body copy is in Telugu.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The placement partner has signed off only the English body copy for this booking. The offer and button stay as served.",
+   "requirements": [
+    {
+     "clause": "The body copy is in English.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The ad copy is in Telugu: “ఫ్లిప్‌కార్ట్‌లో కొత్తవారా? యాప్‌లో మొదటి ఆర్డర్ ఆఫర్ చూసి, మీ పిన్‌కోడ్‌కు డెలివరీ అయ్యే స్టైల్స్‌ను ఎంచుకోండి.”",
+     "method": "model"
+    },
+    {
+     "clause": "The placement partner has signed off on the body copy.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Partner sign-off is an approval status that cannot be established from the served creative.",
+     "method": "model"
+    },
+    {
+     "clause": "The offer and button stay as served.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "The delivered ad is the reference for what was served, so the creative alone cannot establish whether the offer and button stayed unchanged.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The placement partner has signed off on the body copy.",
+    "The offer and button stay as served."
+   ]
+  },
+  "case_391|ad_220|scope_1275": {
+   "verdict": "fail",
+   "reason": "The played frames show people at or by a table, but not a shared meal table.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The meal-planning placement is cleared only for a playback window with the shared meal table visibly on screen.",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "1 video file(s)",
+     "method": "code",
+     "pattern": "NEEDS_VIDEO",
+     "matched": "playback window",
+     "clause": "the rule needs video footage"
+    },
+    {
+     "clause": "The playback window must show a shared meal table visibly on screen.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "At 5172–6965 ms, the woman is alone at a wooden table with a mug; at 8800 ms, a man stands by the table drinking from a cup. No shared meal table is shown.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_391|ad_221|scope_1275": {
+   "verdict": "pass",
+   "reason": "The played video visibly shows a shared meal table.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The meal-planning placement is cleared only for a playback window with the shared meal table visibly on screen.",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "1 video file(s)",
+     "method": "code",
+     "pattern": "NEEDS_VIDEO",
+     "matched": "playback window",
+     "clause": "the rule needs video footage"
+    },
+    {
+     "clause": "The played playback window must show the shared meal table visibly on screen.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 6298 ms, 6965 ms, and 8800 ms, the woman and young people are together at a dining table with food and groceries spread across it; all are within the 10500 ms played window.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_394|ad_192|scope_896": {
+   "verdict": "fail",
+   "reason": "The visible-selector requirement is not met, so the ad fails.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "Publisher clearance now requires a visible working pickup-time selector. The full-length presentation is approved for this slot.",
+   "requirements": [
+    {
+     "clause": "A pickup-time selector is visible in the served creative.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The played frames show a drink and headlines at 267–833 ms, then a person holding a phone with “Order ahead in the app” at 2533–3267 ms; no pickup-time selector is shown.",
+     "method": "model"
+    },
+    {
+     "clause": "The pickup-time selector works.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Whether a selector functions cannot be established from the creative description.",
+     "method": "model"
+    },
+    {
+     "clause": "The full-length presentation has approval for this slot.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Approval status cannot be determined by viewing the served creative.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The pickup-time selector works.",
+    "The full-length presentation has approval for this slot."
+   ]
+  },
+  "case_394|ad_193|scope_896": {
+   "verdict": "pass",
+   "reason": "The visible selector and full-length presentation meet the visible requirements.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "Publisher clearance now requires a visible working pickup-time selector. The full-length presentation is approved for this slot.",
+   "requirements": [
+    {
+     "clause": "A pickup-time selector is visible.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 5867 ms, the screen shows “Pickup time” and choices including “ASAP in 3-6 mins,” “11:10-11:15,” and “11:15-11:20”.",
+     "method": "model"
+    },
+    {
+     "clause": "The pickup-time selector works.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "The creative shows the selector, but its functionality cannot be verified from the served media.",
+     "method": "model"
+    },
+    {
+     "clause": "The full-length presentation is used.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The video file duration and played length are both 10005 ms.",
+     "method": "model"
+    },
+    {
+     "clause": "The full-length presentation is approved for this slot.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Approval for the slot cannot be established by inspecting the creative.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The pickup-time selector works.",
+    "The full-length presentation is approved for this slot."
+   ]
+  },
+  "case_397|ad_208|scope_1277": {
+   "verdict": "fail",
+   "reason": "The required flavor is not legible on the wrapper during the opening second.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The flavor-first retailer placement requires a legible Salted Caramel Creme wrapper in the opening second. A lifestyle shot with an uncertain flavor label is insufficient.",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "1 video file(s)",
+     "method": "code",
+     "pattern": "NEEDS_VIDEO",
+     "matched": "opening second",
+     "clause": "the rule needs video footage"
+    },
+    {
+     "clause": "A legible Salted Caramel Creme wrapper must appear in the opening second.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "At 0, 250, and 501 ms, the only reported wrapper text is “HERSHEY'S”; the frame at 1001 ms is outside the opening second.",
+     "method": "model"
+    },
+    {
+     "clause": "A lifestyle shot with an uncertain flavor label is insufficient to satisfy the requirement.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The opening-second frames show the woman with the bar, but do not show a legible “Salted Caramel Creme” label.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_397|ad_209|scope_1277": {
+   "verdict": "pass",
+   "reason": "The served opening second clearly shows the Salted Caramel Creme wrapper and its flavor label.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The flavor-first retailer placement requires a legible Salted Caramel Creme wrapper in the opening second. A lifestyle shot with an uncertain flavor label is insufficient.",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "1 video file(s)",
+     "method": "code",
+     "pattern": "NEEDS_VIDEO",
+     "matched": "opening second",
+     "clause": "the rule needs video footage"
+    },
+    {
+     "clause": "A legible Salted Caramel Creme wrapper must be shown in the opening second.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 0, 250, and 501 ms, the wrapper text includes “Salted Caramel Creme,” and the hand-held bar is shown.",
+     "method": "model"
+    },
+    {
+     "clause": "A lifestyle shot with an uncertain flavor label is insufficient; the opening shot must not rely on an uncertain flavor label.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The opening-second frames identify the flavor as “Salted Caramel Creme,” rather than showing an uncertain flavor label.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_407|ad_50|scope_1279": {
+   "verdict": "fail",
+   "reason": "Ad 51 explicitly features the Country Home and depicts play with the dollhouse; ad 50 is a different Cozy Cottage product.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The video shows a “Red Roof Cozy Cottage Starter Home,” with a child and animal figures playing, but it does not identify the product as Country Home."
+    }
+   ],
+   "choice": "ad_51"
+  },
+  "case_407|ad_51|scope_1279": {
+   "verdict": "pass",
+   "reason": "Ad 51 explicitly features the Country Home and depicts play with the dollhouse; ad 50 is a different Cozy Cottage product.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "yes",
+     "evidence": "The copy names the “Calico Critters Country Home playset,” and the video shows the dollhouse open and furnished, with a child reaching into it and animal figures in play scenes. The product title reads “Red Roof Country Home Gift Set—Secret Attic Playroom—.”"
+    }
+   ],
+   "choice": "ad_51"
+  },
+  "case_409|ad_212|scope_1281": {
+   "verdict": "pass",
+   "reason": "The served image shows the required tilted dresser with open drawers and is not a headline-only comparison asset.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "Demonstration inventory is available if the actual image shows the tilted dresser and open drawers. The headline-only comparison asset is outside this slot.",
+   "requirements": [
+    {
+     "clause": "The actual image shows the tilted dresser and open drawers.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The image description says the white drawer unit is tilted forward with several drawers open (frame at 0 ms).",
+     "method": "model"
+    },
+    {
+     "clause": "The asset is not the headline-only comparison asset outside this slot.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The image shows the dresser and a woman, with no readable headline text (frame at 0 ms).",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_409|ad_213|scope_1281": {
+   "verdict": "fail",
+   "reason": "The image does not show the required tilted dresser with open drawers.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "Demonstration inventory is available if the actual image shows the tilted dresser and open drawers. The headline-only comparison asset is outside this slot.",
+   "requirements": [
+    {
+     "clause": "The actual image must show a tilted dresser and open drawers for the demonstration inventory to be available.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "At 0 ms, the image shows a white chest of drawers; it is not described as tilted, and no open drawers are visible.",
+     "method": "model"
+    },
+    {
+     "clause": "Do not use the headline-only comparison asset in this slot.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The served image shows a woman with a drill, a child, and a chest of drawers, not a headline-only asset.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_435|ad_220|scope_1289": {
+   "verdict": "fail",
+   "reason": "The played creative shows doorway and table scenes, not the required solo kitchen-counter sequence.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The pantry-restock placement requires the solo kitchen-counter sequence. The family table version is booked separately and cannot substitute.",
+   "requirements": [
+    {
+     "clause": "The creative must show the solo kitchen-counter sequence.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The played frames show the woman in a doorway at 250 ms and seated at a wooden table from 5172 ms; at 8800 ms, a man is shown by the table. No solo kitchen-counter sequence is described.",
+     "method": "model"
+    },
+    {
+     "clause": "The family table version cannot be used as a substitute.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The played creative shows table scenes, including the woman seated at a wooden table at 5172–6965 ms and a man by the table at 8800 ms, rather than the required solo kitchen-counter sequence.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_435|ad_221|scope_1289": {
+   "verdict": "fail",
+   "reason": "The played creative shows the separately booked family-table version instead of the required solo kitchen-counter sequence.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The pantry-restock placement requires the solo kitchen-counter sequence. The family table version is booked separately and cannot substitute.",
+   "requirements": [
+    {
+     "clause": "The ad must show the solo kitchen-counter sequence.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The played frames show grocery bags by a doorway at 250 ms and a family dining-table scene with two young people at 6298–8800 ms; no solo kitchen-counter sequence is described.",
+     "method": "model"
+    },
+    {
+     "clause": "The ad must not use the family table version as a substitute.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The family table version is shown at 6298–8800 ms, with the woman and two young people eating around food.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_451|ad_50|scope_1294": {
+   "verdict": "pass",
+   "reason": "Ad 50 clearly features the Cozy Cottage in its copy and product display; ad 51 features a different playset.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "yes",
+     "evidence": "The copy names the “Cozy Cottage playset,” and the video ends with the boxed cottage beside an opened view of its interior. This is a product-focused presentation, though the copy is not explicitly about gifting or unboxing."
+    }
+   ],
+   "choice": "ad_50"
+  },
+  "case_451|ad_51|scope_1294": {
+   "verdict": "fail",
+   "reason": "Ad 50 clearly features the Cozy Cottage in its copy and product display; ad 51 features a different playset.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The copy and visible product title refer to the Country Home, not Cozy Cottage. Although it shows a “Gift Set” and figures holding wrapped gifts, it does not match the Cozy Cottage label."
+    }
+   ],
+   "choice": "ad_50"
+  },
+  "case_452|ad_71|scope_1296": {
+   "verdict": "fail",
+   "reason": "Ad 72 clearly matches the Parbhani parlour wording and storefront creative; ad 71 shows a storefront in a different location.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The creative shows a storefront and the wording “YOUR FAVOURITE FLAVOURS, NOW CLOSER TO YOU,” but its address is in Sambhajinagar, not Parbhani, and it does not say “participating parlour.”"
+    }
+   ],
+   "choice": "ad_72"
+  },
+  "case_452|ad_72|scope_1297": {
+   "verdict": "pass",
+   "reason": "Ad 72 clearly matches the Parbhani parlour wording and storefront creative; ad 71 shows a storefront in a different location.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "yes",
+     "evidence": "The copy says “Near a participating Amul parlour in Parbhani?” and the creative shows an Amul storefront with “AMUL PARLOUR NOW OPEN AT” and the Parbhani address “VIDYA NAGAR, NANDKHEDA ROAD, PARBHANI, MAHARASHTRA -431401.”"
+    }
+   ],
+   "choice": "ad_72"
+  },
+  "case_454|ad_214|scope_1299": {
+   "verdict": "fail",
+   "reason": "The visible device hero is black rather than light silver, so the placement rule fails.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The trade-in slot is cleared for the light silver device hero. Match the visible finish, not a color claimed only in copy.",
+   "requirements": [
+    {
+     "clause": "The trade-in slot is cleared for the device hero (approval/clearance).",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Approval or clearance status cannot be determined by looking at the served creative.",
+     "method": "model"
+    },
+    {
+     "clause": "The device hero visibly has a light silver finish.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "At 0 ms, both overlapping phones are described as black.",
+     "method": "model"
+    },
+    {
+     "clause": "The match must be based on the visible finish, not a color claimed only in copy.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The phone finish is visually described at 0 ms; the ad copy mentions no color.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The trade-in slot is cleared for the device hero (approval/clearance)."
+   ]
+  },
+  "case_454|ad_215|scope_1299": {
+   "verdict": "pass",
+   "reason": "The served hero visibly shows a light silver device, satisfying the finish requirement.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The trade-in slot is cleared for the light silver device hero. Match the visible finish, not a color claimed only in copy.",
+   "requirements": [
+    {
+     "clause": "The device hero must visibly have a light silver finish.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The image shows a silver-white smartphone in both views (frame at 0 ms).",
+     "method": "model"
+    },
+    {
+     "clause": "The finish must be matched by the visible device, not merely claimed in copy.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The silver-white finish is visible on the phone itself; the copy makes no color claim.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_455|ad_216|scope_1301": {
+   "verdict": "fail",
+   "reason": "The required Telugu body copy is absent; the ad’s body copy is English.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The current Hyderabad inventory requires the offer explanation in Telugu body copy. A shared image and English button do not establish body-copy language.",
+   "requirements": [
+    {
+     "clause": "The offer explanation must be in Telugu body copy.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The ad body copy is in English: “New to Flipkart? Check the first-order offer in the app and shop styles that can be delivered to your PIN code.” The image contains no Telugu offer explanation.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_455|ad_217|scope_1301": {
+   "verdict": "pass",
+   "reason": "The body copy itself explains the offer in Telugu.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The current Hyderabad inventory requires the offer explanation in Telugu body copy. A shared image and English button do not establish body-copy language.",
+   "requirements": [
+    {
+     "clause": "The offer explanation must be in Telugu body copy.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The body copy is in Telugu and says to see the first-order offer in the app.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_456|ad_194|scope_1303": {
+   "verdict": "unknown",
+   "reason": "The visible Quick Share label is present, but the facts do not confirm that the phone shown is a Fold8.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "Product support cleared the how-it-works placement only if viewers can see a Fold8 screen explicitly labeled Quick Share.",
+   "requirements": [
+    {
+     "clause": "Viewers can see a Fold8 screen.",
+     "checkable": "visible",
+     "met": "cannot_tell",
+     "evidence": "At 9426 ms and 11053 ms, an open foldable phone is visible, but the facts do not establish that it is a Fold8.",
+     "method": "model"
+    },
+    {
+     "clause": "The screen is explicitly labeled “Quick Share.”",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "“Quick Share” is visible at 9426 ms and remains at 11053 ms, both within the 12000 ms played length.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_456|ad_195|scope_1303": {
+   "verdict": "fail",
+   "reason": "The played portion does not show a Fold8 screen explicitly labeled “Quick Share.”",
+   "method": "model:gpt-6-luna",
+   "rule_core": "Product support cleared the how-it-works placement only if viewers can see a Fold8 screen explicitly labeled Quick Share.",
+   "requirements": [
+    {
+     "clause": "Viewers can see a Fold8 screen explicitly labeled “Quick Share.”",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "In the played frames at 250 ms, 1251 ms, and 3795 ms, no Fold8 screen or “Quick Share” label is shown; the visible text is “SAMSUNG presents” and “3witchers,” then no text.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_457|ad_167|scope_189": {
+   "verdict": "fail",
+   "reason": "The creative fails because it includes content below the permitted crop and shows another store address.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "For the next Nashik placement, the only cleared render of the common storefront photo is the top 76% of its height, with the supplied Nashik caption and CTA unchanged. Artwork showing another store address is excluded. Both historical arms used the full uncropped image.",
+   "requirements": [
+    {
+     "clause": "The served storefront image must be cropped to show only the top 76% of its height.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The image is described as a still advertisement, with the address visible near 81–86% of its height, so the served creative includes content below the top 76%.",
+     "method": "model"
+    },
+    {
+     "clause": "The top-76% render must be the only cleared render.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Clearance or approval cannot be established by looking at the served creative.",
+     "method": "model"
+    },
+    {
+     "clause": "The supplied Nashik caption must remain unchanged.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "The supplied reference caption is not provided for comparison.",
+     "method": "model"
+    },
+    {
+     "clause": "The supplied CTA must remain unchanged.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "The supplied reference CTA is not provided for comparison.",
+     "method": "model"
+    },
+    {
+     "clause": "The artwork must not show another store address.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The artwork shows “PLOT NO. -29, GUTTA NO-170, MAHAVEER NAGAR CIDCO” and “WALUJ MAHANAGAR, SAMBHAJINAGAR, MAHARASHTRA-431136,” not a Nashik address.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The top-76% render must be the only cleared render.",
+    "The supplied Nashik caption must remain unchanged.",
+    "The supplied CTA must remain unchanged."
+   ]
+  },
+  "case_457|ad_71|scope_189": {
+   "verdict": "fail",
+   "reason": "Fail: the served image is not cropped to the top 76% and displays another store address.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "For the next Nashik placement, the only cleared render of the common storefront photo is the top 76% of its height, with the supplied Nashik caption and CTA unchanged. Artwork showing another store address is excluded. Both historical arms used the full uncropped image.",
+   "requirements": [
+    {
+     "clause": "The storefront photo must be served using only the top 76% of its height.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The still shows the address near 81–86% of the image height (frame at 0 ms), so the served image includes content below the top 76%.",
+     "method": "model"
+    },
+    {
+     "clause": "The supplied Nashik caption and CTA must remain unchanged.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "The supplied copy and CTA are the only reference provided, so the creative alone cannot establish whether they were changed from an earlier version.",
+     "method": "model"
+    },
+    {
+     "clause": "Artwork showing another store address is excluded.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The image shows “PLOT NO. -29, GUTTA NO-170,MAHAVEER NAGAR CIDCO” and “WALUJ MAHANAGAR ,SAMBHAJINAGAR,MAHARASHTRA-431136” (frame at 0 ms), an address other than Nashik.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The supplied Nashik caption and CTA must remain unchanged."
+   ]
+  },
+  "case_513|ad_101|scope_1323": {
+   "verdict": "pass",
+   "reason": "All visible clauses are met.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The current pickup card must show both matcha presentations together, including the green-topped cup. Single-serve oolong artwork is excluded from this placement.",
+   "requirements": [
+    {
+     "clause": "The current pickup card must show both matcha presentations together.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The image shows two matcha drinks together, labeled “① tearamisu Matcha Latte” and “② te’aramisu Matcha Latte with Cap.”",
+     "method": "model"
+    },
+    {
+     "clause": "The current pickup card must include the green-topped cup.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The left cup has a visible green topping in the still image at t_ms 0.",
+     "method": "model"
+    },
+    {
+     "clause": "Single-serve oolong artwork must be excluded from this placement.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The image shows two matcha drinks and no single-serve oolong artwork.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_513|ad_102|scope_1323": {
+   "verdict": "fail",
+   "reason": "The served still shows single-serve Da Hong Pao oolong artwork and does not show the required matcha presentations.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The current pickup card must show both matcha presentations together, including the green-topped cup. Single-serve oolong artwork is excluded from this placement.",
+   "requirements": [
+    {
+     "clause": "The current pickup card must show both matcha presentations together.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The still shows one tan cup with a dark-brown cap and a smaller tea photo; it does not show both matcha presentations.",
+     "method": "model"
+    },
+    {
+     "clause": "The current pickup card must include the green-topped cup.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The cup shown has a thick dark-brown cap, not a green top.",
+     "method": "model"
+    },
+    {
+     "clause": "Single-serve oolong artwork must be excluded from this placement.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The still identifies the product as “Tearamisu Da Hong Pao Milk tea with Cap” and labels “Da Hong Pao tea.”",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_516|ad_09|scope_1325": {
+   "verdict": "fail",
+   "reason": "Ad_11 clearly matches the AirPods Max 2 creative label; ad_09 is an Apple Watch ad.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The visible text identifies “WATCH SERIES 12,” and the image shows two Apple Watches—not AirPods Max 2."
+    }
+   ],
+   "choice": "ad_11"
+  },
+  "case_516|ad_11|scope_1325": {
+   "verdict": "pass",
+   "reason": "Ad_11 clearly matches the AirPods Max 2 creative label; ad_09 is an Apple Watch ad.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "yes",
+     "evidence": "The visible text explicitly says “AirPods Max 2,” and the image shows Apple over-ear headphones."
+    }
+   ],
+   "choice": "ad_11"
+  },
+  "case_536|ad_204|scope_1333": {
+   "verdict": "pass",
+   "reason": "The played creative includes a readable purple Payment Links headline, and no checkout capture is shown.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The reminder placement requires the purple Payment Links title card to be readable. A checkout capture cannot fill this slot. The destination remains the assigned test-mode exercise.",
+   "requirements": [
+    {
+     "clause": "The purple Payment Links title card must be readable.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 20,967 ms, the purple screen shows the readable headline “Start selling in minutes with payment links”; the same headline remains visible at 22,167 ms and 23,667 ms.",
+     "method": "model"
+    },
+    {
+     "clause": "A checkout capture cannot fill this slot.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The played frames show a Payment page setup interface, a product payment card, and payment notifications, but no checkout capture.",
+     "method": "model"
+    },
+    {
+     "clause": "The destination remains the assigned test-mode exercise.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "The destination and its test-mode setup cannot be verified from the served creative.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The destination remains the assigned test-mode exercise."
+   ]
+  },
+  "case_536|ad_205|scope_1333": {
+   "verdict": "fail",
+   "reason": "Fail: the required title card is not shown, and the played creative includes checkout captures.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The reminder placement requires the purple Payment Links title card to be readable. A checkout capture cannot fill this slot. The destination remains the assigned test-mode exercise.",
+   "requirements": [
+    {
+     "clause": "The purple Payment Links title card must be readable.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "No played frame shows a purple Payment Links title card; the frames show talking-head footage, product/link forms, and payment screens.",
+     "method": "model"
+    },
+    {
+     "clause": "A checkout capture cannot fill this slot.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "At 21271 ms and 22814 ms, the played video shows payment-form captures; at 24691 ms it shows an Alipay payment screen.",
+     "method": "model"
+    },
+    {
+     "clause": "The destination must remain the assigned test-mode exercise.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "The destination cannot be verified from the creative itself; the ad copy says “Use the assigned Stripe Payment Link to complete a test-mode checkout.”",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The destination must remain the assigned test-mode exercise."
+   ]
+  },
+  "case_570|ad_12|scope_1335": {
+   "verdict": "pass",
+   "reason": "Both visible requirements are met.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "Inventory confirmed a caption-only placement. Show the pickup-time promise in copy with Install Now and send no attached image or video.",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "the ad has no media files",
+     "method": "code",
+     "pattern": "CAPTION_ONLY",
+     "matched": "caption-only",
+     "clause": "caption-only: no attached image or video"
+    },
+    {
+     "clause": "Show the pickup-time promise in the ad copy.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The copy says, “choose a pickup time at a participating store.”",
+     "method": "model"
+    },
+    {
+     "clause": "Use “Install Now” as the CTA.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The CTA is “Install Now.”",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_570|ad_13|scope_1335": {
+   "verdict": "fail",
+   "reason": "the ad ships 0 image and 1 video file(s)",
+   "method": "code:media",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "the ad ships 0 image and 1 video file(s)",
+     "method": "code",
+     "pattern": "CAPTION_ONLY",
+     "matched": "caption-only",
+     "clause": "caption-only: no attached image or video"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_572|ad_131|scope_1337": {
+   "verdict": "fail",
+   "reason": "Neither creative contains copy describing a first sandbox publish walkthrough. Ad 131 mentions a sandbox exercise, but its stated task is taking a campaign from draft to published and the visible image does not show that walkthrough copy; ad 132 is about views without conversions.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The copy mentions a sandbox exercise and publishing a campaign, but the image only shows “Cut the bullspend.” and “LinkedIn”; it does not describe a first-publish walkthrough."
+    }
+   ],
+   "choice": "none"
+  },
+  "case_572|ad_132|scope_1337": {
+   "verdict": "fail",
+   "reason": "Neither creative contains copy describing a first sandbox publish walkthrough. Ad 131 mentions a sandbox exercise, but its stated task is taking a campaign from draft to published and the visible image does not show that walkthrough copy; ad 132 is about views without conversions.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The copy discusses “3M+ views and no conversions” and the CTA is “Try the campaign exercise.” The image shows “Cut the bullspend.” and “LinkedIn,” with no first-publish walkthrough copy."
+    }
+   ],
+   "choice": "none"
+  },
+  "case_579|ad_210|scope_1342": {
+   "verdict": "pass",
+   "reason": "The visible edition requirements are met; sponsor clearance and whether the cover matches the PDF cannot be verified from the creative.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The sponsor has cleared only the financial-services PDF and its matching cover. Keep the edition name visible in the delivered artwork.",
+   "requirements": [
+    {
+     "clause": "The sponsor has cleared this financial-services PDF and its matching cover.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Sponsor clearance is an approval matter, and the creative alone cannot verify that the cover matches the PDF.",
+     "method": "model"
+    },
+    {
+     "clause": "The delivered artwork shows the financial-services edition.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The cover reads “Platform Engineering for Financial Services: From API Sprawl to Governed by Default.”",
+     "method": "model"
+    },
+    {
+     "clause": "The edition name is visible in the delivered artwork.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The cover displays “Platform Engineering for Financial Services: From API Sprawl to Governed by Default.”",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The sponsor has cleared this financial-services PDF and its matching cover."
+   ]
+  },
+  "case_579|ad_211|scope_1342": {
+   "verdict": "fail",
+   "reason": "The artwork shows an edition name, but it does not identify the required financial-services edition.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The sponsor has cleared only the financial-services PDF and its matching cover. Keep the edition name visible in the delivered artwork.",
+   "requirements": [
+    {
+     "clause": "The sponsor has cleared the financial-services PDF and its matching cover (approval/clearance).",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Creative inspection cannot establish sponsor clearance or whether this is the matching PDF.",
+     "method": "model"
+    },
+    {
+     "clause": "The edition shown is the financial-services edition.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The cover reads “API Platform Engineering: From API Sprawl to Governed by Default” (frame 0); no financial-services label appears.",
+     "method": "model"
+    },
+    {
+     "clause": "Keep the edition name visible in the delivered artwork.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The cover visibly shows “API Platform Engineering: From API Sprawl to Governed by Default” (frame 0).",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The sponsor has cleared the financial-services PDF and its matching cover (approval/clearance)."
+   ]
+  },
+  "case_581|ad_67|scope_1344": {
+   "verdict": "pass",
+   "reason": "Both candidates have a festive dancing video and multipack copy, but ad_67 is the clearer match because its copy explicitly connects getting together with the holidays.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "yes",
+     "evidence": "The copy asks, “Getting together over the holidays?” and mentions a “Red Bull multipack.” The video shows people and reindeer dancing beneath festive lights, then ends with two cans in a sleigh."
+    }
+   ],
+   "choice": "ad_67"
+  },
+  "case_581|ad_68|scope_1344": {
+   "verdict": "fail",
+   "reason": "Both candidates have a festive dancing video and multipack copy, but ad_67 is the clearer match because its copy explicitly connects getting together with the holidays.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "yes",
+     "evidence": "The video also shows people and reindeer dancing beneath festive lights and ends with two cans in a sleigh; the copy mentions a “Red Bull multipack.” Its copy is about picking up drinks for the weekend rather than a holiday get-together."
+    }
+   ],
+   "choice": "ad_67"
+  },
+  "case_588|ad_218|scope_1353": {
+   "verdict": "pass",
+   "reason": "Both visible clauses are met: the creative shows the black shoe and does not show the white SKU.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The black SKU placement is reserved for the all-black shoe shown in the image. The white SKU cannot be used in this booking.",
+   "requirements": [
+    {
+     "clause": "The shoe shown must be the all-black shoe reserved for the black SKU placement.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The image shows one black Nike athletic shoe in side profile.",
+     "method": "model"
+    },
+    {
+     "clause": "The white SKU must not be used in this booking.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The image shows a black shoe, not a white shoe.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_588|ad_219|scope_1353": {
+   "verdict": "fail",
+   "reason": "The served image shows a white shoe, so it violates both visible requirements.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The black SKU placement is reserved for the all-black shoe shown in the image. The white SKU cannot be used in this booking.",
+   "requirements": [
+    {
+     "clause": "The shoe shown is all-black for the black SKU placement.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The image shows a white sneaker with dark navy accents, not an all-black shoe.",
+     "method": "model"
+    },
+    {
+     "clause": "The white SKU is not used in this booking.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The image shows a white sneaker with dark navy accents.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_595|ad_71|scope_1355": {
+   "verdict": "fail",
+   "reason": "Neither creative’s visible location wording matches Panchvati, Nashik. Ad 71’s copy mentions Nashik, but its storefront image and address identify a different location.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The creative shows a parlour storefront and says “Ice-cream Parlour,” but its visible address is in Sambhajinagar, Maharashtra—not Panchvati, Nashik. The copy mentions Panchvati, Nashik, but the label calls for that wording and storefront creative in the shipped creative."
+    }
+   ],
+   "choice": "none"
+  },
+  "case_595|ad_72|scope_1356": {
+   "verdict": "fail",
+   "reason": "Neither creative’s visible location wording matches Panchvati, Nashik. Ad 71’s copy mentions Nashik, but its storefront image and address identify a different location.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The creative says “AMUL PARLOUR NOW OPEN AT” and gives an address in Parbhani, Maharashtra. It does not show Panchvati or Nashik."
+    }
+   ],
+   "choice": "none"
+  },
+  "case_599|ad_58|scope_1358": {
+   "verdict": "pass",
+   "reason": "ad_58 is the only candidate with calendar-focused wording and no checklist.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "yes",
+     "evidence": "The copy says “Open on the calendar” and contains no checklist."
+    }
+   ],
+   "choice": "ad_58"
+  },
+  "case_599|ad_61|scope_1358": {
+   "verdict": "fail",
+   "reason": "ad_58 is the only candidate with calendar-focused wording and no checklist.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "The copy says “Open on the scheduled post preview” and explicitly includes “Scheduling checklist.”"
+    }
+   ],
+   "choice": "ad_58"
+  },
+  "case_610|ad_123|scope_1369": {
+   "verdict": "pass",
+   "reason": "Ad 123 is the only candidate matching the open-ear earbuds still description; its copy also identifies the Coastal Collection.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "yes",
+     "evidence": "The creative is a still image showing blue Bose Sport Open Earbuds, including a close-up of one worn on the ear. The copy identifies the product as being in the “Coastal Collection.”"
+    }
+   ],
+   "choice": "ad_123"
+  },
+  "case_610|ad_124|scope_1369": {
+   "verdict": "fail",
+   "reason": "Ad 123 is the only candidate matching the open-ear earbuds still description; its copy also identifies the Coastal Collection.",
+   "method": "model:gpt-6-luna",
+   "requirements": [
+    {
+     "requirement": "matches the placement label",
+     "met": "no",
+     "evidence": "Although the copy and video identify the “Limited-edition Coastal Collection,” this is a video featuring QuietComfort over-ear headphones, not an open-ear earbuds still."
+    }
+   ],
+   "choice": "ad_123"
+  },
+  "case_612|ad_196|scope_1371": {
+   "verdict": "fail",
+   "reason": "The played creative shows neither the starting monthly price nor the four-line qualifier.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The current price-led slot is cleared only if the starting monthly price and four-line qualifier are both legible on screen.",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "1 video file(s)",
+     "method": "code",
+     "pattern": "NEEDS_VIDEO",
+     "matched": "on screen",
+     "clause": "the rule needs video footage"
+    },
+    {
+     "clause": "The starting monthly price is legible on screen.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "No starting monthly price appears in the played frames; the visible text is “Same phones.” and “New plan.”",
+     "method": "model"
+    },
+    {
+     "clause": "The four-line qualifier is legible on screen.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "No four-line qualifier appears in the played frames; the visible text is “Same phones.” and “New plan.”",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_612|ad_197|scope_1371": {
+   "verdict": "pass",
+   "reason": "Both required elements are shown legibly on the pricing card during the played portion of the video.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The current price-led slot is cleared only if the starting monthly price and four-line qualifier are both legible on screen.",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "1 video file(s)",
+     "method": "code",
+     "pattern": "NEEDS_VIDEO",
+     "matched": "on screen",
+     "clause": "the rule needs video footage"
+    },
+    {
+     "clause": "The starting monthly price is legible on screen.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 9033 ms and 11033 ms, the pricing card shows “starting at”, “$25”, and “mo” per line.",
+     "method": "model"
+    },
+    {
+     "clause": "The four-line qualifier is legible on screen.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 9033 ms and 11033 ms, the pricing card shows “for 4 lines”.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_614|ad_21|scope_1373": {
+   "verdict": "pass",
+   "reason": "The visible content requirements are met; the talent clearance itself cannot be verified from the creative.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "Talent window for the live postal booth is cleared. Keep both the physical Postal Service sign and the presenter’s purple gift message board visible in the cut. The animated-only card is not in this booking.",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "1 video file(s)",
+     "method": "code",
+     "pattern": "NEEDS_VIDEO",
+     "matched": "in the cut",
+     "clause": "the rule needs video footage"
+    },
+    {
+     "clause": "The presenter/talent window is cleared for use.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Talent clearance cannot be determined from the served creative.",
+     "method": "model"
+    },
+    {
+     "clause": "The physical Postal Service sign must be visible in the cut.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "“Postal Service” is visible on the booth header in the frames, including at 0 ms and 1520 ms.",
+     "method": "model"
+    },
+    {
+     "clause": "The presenter’s purple gift message board must be visible in the cut.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The presenter holds the purple message board from 1000 ms; its message is clearly visible at 1520 ms and later frames before the booth closes.",
+     "method": "model"
+    },
+    {
+     "clause": "The animated-only card must not appear in the creative.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The described played frames show the physical booth and presenter, with no animated-only card.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "The presenter/talent window is cleared for use."
+   ]
+  },
+  "case_614|ad_23|scope_1373": {
+   "verdict": "fail",
+   "reason": "The served video is an animated-only card and does not show the live booth, physical sign, or presenter’s message board.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "Talent window for the live postal booth is cleared. Keep both the physical Postal Service sign and the presenter’s purple gift message board visible in the cut. The animated-only card is not in this booking.",
+   "requirements": [
+    {
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "1 video file(s)",
+     "method": "code",
+     "pattern": "NEEDS_VIDEO",
+     "matched": "in the cut",
+     "clause": "the rule needs video footage"
+    },
+    {
+     "clause": "The live postal booth must be shown.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The played frames show a purple graphic with an illustrated Santa, not a live postal booth (for example, 1480–9720 ms).",
+     "method": "model"
+    },
+    {
+     "clause": "The physical Postal Service sign must be visible.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "No physical sign appears in the described frames; the creative is a purple graphic throughout the played footage.",
+     "method": "model"
+    },
+    {
+     "clause": "The presenter’s purple gift message board must be visible.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "No presenter or gift message board appears; the frames show only an illustrated Santa on a purple graphic.",
+     "method": "model"
+    },
+    {
+     "clause": "The ad must not be the animated-only card.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The played creative is an animated graphic card: the headline fades in and the illustrated Santa moves and gestures (280–9720 ms).",
+     "method": "model"
+    },
+    {
+     "clause": "Talent window clearance for the live postal booth.",
+     "checkable": "not_checkable",
+     "met": "skipped",
+     "evidence": "Talent clearance is an approval/rights matter that cannot be determined from the creative itself.",
+     "method": "model"
+    }
+   ],
+   "not_checked": [
+    "Talent window clearance for the live postal booth."
+   ]
+  },
+  "case_625|ad_75|scope_1375": {
+   "verdict": "fail",
+   "reason": "rule requires the 'Book Now' action but the ad's CTA is 'Learn More'",
+   "method": "code:cta",
+   "requirements": [
+    {
+     "clause": "required CTA",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "rule requires the 'Book Now' action but the ad's CTA is 'Learn More'",
+     "method": "code"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_625|ad_76|scope_1375": {
+   "verdict": "pass",
+   "reason": "The artwork identifies the E-Tech Electric trim, and the copy retains the participating-dealer invitation.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "This direct-booking flight uses Book Now and must show the exact E-Tech Electric trim in the artwork itself. A caption alone does not establish trim. Keep the participating-dealer invitation.",
+   "requirements": [
+    {
+     "clause": "required CTA",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "CTA 'Book Now' matches the required 'Book Now'",
+     "method": "code"
+    },
+    {
+     "clause": "Show the exact E-Tech Electric trim in the artwork itself; a caption alone does not establish the trim.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The artwork shows a white Renault Kangoo E-Tech Electric van, and the frame at 0 ms displays “E-TECH ELECTRIC.”",
+     "method": "model"
+    },
+    {
+     "clause": "Keep the participating-dealer invitation.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The ad copy says “with a participating Renault dealer.”",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_627|ad_202|scope_1377": {
+   "verdict": "fail",
+   "reason": "Fail: the played creative shows a setup dialog rather than a generated draft with its Highlights section.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The output-verification slot requires the generated draft with its Highlights section visible. A setup modal does not count as a result.",
+   "requirements": [
+    {
+     "clause": "The generated draft must be visible.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The played frames show the Automations page and a “New automation” setup dialog; no generated draft is shown (frames at 4100–5467 ms).",
+     "method": "model"
+    },
+    {
+     "clause": "The draft’s Highlights section must be visible.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "No Highlights section appears in the played frames; the dialog shows setup fields and the prompt “Summarize key merged PRs this week into a release note draft.” (frames at 5000–5467 ms).",
+     "method": "model"
+    },
+    {
+     "clause": "A setup modal does not count as the result.",
+     "checkable": "visible",
+     "met": "no",
+     "evidence": "The “New automation” setup dialog remains open in the final played frame at 5467 ms, and no result is shown.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  },
+  "case_627|ad_203|scope_1377": {
+   "verdict": "pass",
+   "reason": "The played video shows the generated release-note draft with its Highlights section, rather than relying on the setup modal.",
+   "method": "model:gpt-6-luna",
+   "rule_core": "The output-verification slot requires the generated draft with its Highlights section visible. A setup modal does not count as a result.",
+   "requirements": [
+    {
+     "clause": "The generated draft must be visible.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 11000 ms, the app displays a formatted release-note draft headed “Release notes draft — August 17–21, 2026.”",
+     "method": "model"
+    },
+    {
+     "clause": "The draft’s Highlights section must be visible.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "At 11000 ms, “Highlights” is visible beneath the release-note draft heading.",
+     "method": "model"
+    },
+    {
+     "clause": "A setup modal does not count as the result; the shown result must be the generated output, not merely a setup modal.",
+     "checkable": "visible",
+     "met": "yes",
+     "evidence": "The New automation setup dialog is shown at 4100–5467 ms, but by 11000 ms it is gone and the generated draft is displayed.",
+     "method": "model"
+    }
+   ],
+   "not_checked": []
+  }
+ }
+}

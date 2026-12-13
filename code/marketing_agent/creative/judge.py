@@ -47,7 +47,8 @@ def prompt_hash(text: str) -> str:
 def verdict_from_clauses(rows: list[dict]) -> str:
     """Only visible clauses decide: any 'no' -> fail; pass needs every visible clause 'yes' AND at least one of them
     judged by the model (code checks alone only say the media type is right, not that the content is)."""
-    vis = [r for r in rows if r.get("checkable", "visible") == "visible"]
+    # a clause marked "skipped" (not checkable, or a repeat of a code check) never decides the verdict
+    vis = [r for r in rows if r.get("checkable", "visible") == "visible" and r["met"] != "skipped"]
     if any(r["met"] == "no" for r in vis):
         return "fail"
     if vis and all(r["met"] == "yes" for r in vis) and any(r.get("method") == "model" for r in vis):

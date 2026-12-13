@@ -151,6 +151,8 @@ def cmd_extract(a):
     meter.case_cap = meter.run_cap           # offline extraction is not a case; the run and lifetime caps still apply
     from .agent.model_client import ModelClient
     from . import settings as _settings
+    from .creative import service as _svc
+    _svc.MEDIA_NEEDS.update({rel: {"required": m["required"], "detail": m["detail"]} for rel, m in wp.media.items()})
     print(f"OPENAI_API_KEY source: {_settings.KEY_SOURCE}", file=sys.stderr)
     client = ModelClient(meter, "low", 4000, max_retries=1)
     verdicts = {}
@@ -167,6 +169,12 @@ def cmd_extract(a):
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "verdicts.json").write_text(json.dumps({"cost": meter.summary(), "verdicts": verdicts}, indent=1, ensure_ascii=False),
                                            encoding="utf-8", newline="\n")
+    if not ads and not a.cases and a.split == "scored" and len(verdicts) == len(wp.held_cases):
+        from .creative.service import export_verdicts
+        flat = {f"{cid}|{k}": v for cid, vs in verdicts.items() for k, v in vs.items()}
+        p = export_verdicts(flat, {"run_id": run_dir.name, "model": m, "split": a.split, "held_cases": len(wp.held_cases),
+                                   "run_usd": round(meter.run_usd, 6)})
+        print(f"exported {len(flat)} verdicts to {p}", file=sys.stderr)
     print(f"judged {len(verdicts)} cases; run cost ${meter.run_usd:.6f}; ledger lifetime ${meter.lifetime_usd:.6f}; "
           f"{run_dir / 'verdicts.json'}")
     return 0
